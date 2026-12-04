@@ -429,6 +429,11 @@
   .mpmeta{text-align:center;font-size:calc(var(--u)*14);font-weight:700;letter-spacing:var(--u);color:var(--ink)}
   .mpmeta b{color:var(--gold);font-weight:700}
   #mpplist{display:flex;flex-direction:column;gap:var(--u6);max-height:38vh;overflow-y:auto}
+  #mpopens{display:flex;flex-direction:column;gap:var(--u6);max-height:28vh;overflow-y:auto}
+  .mpopen{display:flex;align-items:center;gap:var(--u8);width:100%;min-height:48px;padding:0 var(--u10);box-sizing:border-box;background:#0c1330;border:var(--u2) solid #3a4a7c;color:#fff;font-family:var(--body);font-weight:700;font-size:calc(var(--u)*14);text-align:left;cursor:pointer;touch-action:manipulation}
+  .mpopen b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--gold);font-weight:700;letter-spacing:var(--u)}
+  .mpopen span{flex:none;color:var(--dim);font-size:calc(var(--u)*12)}
+  .mpopen:focus{border-color:var(--gold);outline:3px solid #fff;outline-offset:2px}
   .mppl{display:flex;align-items:center;gap:var(--u8);min-height:44px;padding:0 var(--u10);background:#0c1330;border:var(--u2) solid #3a4a7c;font-weight:700}
   .mppl i{flex:none;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px #000}
   .mppl .you{margin-left:auto;color:var(--dim);font-size:calc(var(--u)*11);letter-spacing:var(--u)}
@@ -511,6 +516,10 @@
   </div>
   <div id="mpjoin" class="mppane">
     <label class="mpfield"><span>PLAYER NAME</span><input id="mpnamej" class="mpin" maxlength="16" autocomplete="nickname" autocapitalize="words" enterkeyhint="next"></label>
+    <div class="mpfield"><span>OPEN GAMES</span>
+      <div id="mpopens" aria-live="polite"></div>
+      <p class="mpnote">No room code needed. Tap a game to join.</p>
+    </div>
     <label class="mpfield"><span>ROOM CODE</span><input id="mpcodein" class="mpin" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="CLANK-4821"></label>
     <button type="button" class="popt" id="mpdojoin">JOIN</button>
     <button type="button" class="popt" id="mpjoinback">BACK</button>
