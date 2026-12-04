@@ -354,10 +354,8 @@ function buildScreens(){
 
 // ---------- credits ----------
 const CREDITS=[
-  ['CODED BY','Claude Opus 5.5, by Anthropic'],
-  ['BASED ON VIBES BY','Filip Skwarski'],
-  ['INSPIRED BY','Big Red Racing (1996), by Big Red Software / Domark','OutRun (1986), by Sega','Midtown Madness (1999), by Angel Studios / Microsoft','Wacky Races (1968), by Hanna-Barbera','Tron (1982), by Walt Disney Productions','Ultimate Racetrack (2014), by BMW Canada'],
-  ['FONTS (SIL OFL)','Kanit, by The Kanit Project Authors','Titillium Web, by Accademia di Belle Arti di Urbino']];
+  ['MADE BY','Dylan 2026'],
+  ['INSPIRED BY','Big Red Racing (1996), by Big Red Software / Domark','OutRun (1986), by Sega','Midtown Madness (1999), by Angel Studios / Microsoft','Wacky Races (1968), by Hanna-Barbera','Tron (1982), by Walt Disney Productions','Ultimate Racetrack (2014), by BMW Canada']];
 
 // ---------- settings ----------
 function buildSettings(){

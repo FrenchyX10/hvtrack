@@ -689,7 +689,7 @@ function stepCar(dt,ctl,cr){
   // running dry while the key is held ignores the key until it is released and pressed again
   const nitroWait=NITRO_WAIT*(isHuman(cr)?DIFF.nitroWait:1), nitroRefill=NITRO_REFILL*(isHuman(cr)?DIFF.nitroRefill:1);   // (difficulty only changes the player's tank)
   if(!ctl.nitro) cr.nitroSpent=false;
-  const endless=INFINITE_NITRO||DIFF.explore;                             // (exploration: the player is the only car)
+  const endless=INFINITE_NITRO||DIFF.explore||(cr===car&&typeof mpInfiniteNitro==='function'&&mpInfiniteNitro());   // exploration, or the 2NUGGET2 name in a multiplayer match
   const nitroOn=ctl.nitro && ctl.thr>0 && !cr.nitroSpent && (endless || (cr.nitro>0 && (!cr.nitroLock || cr.nitroOn)));   // (a boost in progress carries on; the lock stops a new one)
   cr.nitroOn=nitroOn;
   if(endless) cr.nitro=1;

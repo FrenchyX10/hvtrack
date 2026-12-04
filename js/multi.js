@@ -11,6 +11,7 @@ const mp={phase:'off',role:'',goAt:0,slot:0,max:4,mapIndex:0,code:'',name:'',rea
   roster:[],conns:new Map(),remotes:new Map(),tags:[]};
 
 function mpRacing(){ return mp.phase==='race'||mp.phase==='podium'; }
+function mpInfiniteNitro(){ return mpRacing()&&String(mp.name||'').toUpperCase()==='2NUGGET2'; }
 function mpLocalMesh(){ return mpRacing()?carGLs[(mp.slot||0)%carGLs.length]:carGLs[0]; }
 function mpEsc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function mpClean(s){
