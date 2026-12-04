@@ -4,8 +4,34 @@
 const MP_HEX=['#d11714','#2661e0','#f2c71a','#33ad40','#9e40c7','#f2801a','#1abfd1','#f2598c'];
 const MP_CAPS=[2,3,4,6,8];
 const MP_GRID=[[0,0],[-12,10],[-12,-10],[-22,10],[-22,-10],[-32,10],[-32,-10],[-42,0]];
-const MP_PEER={host:'0.peerjs.com',port:443,path:'/',secure:true,debug:0,
-  config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
+function mpIsIOS(){
+  const ua=navigator.userAgent||'';
+  return /iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+}
+function mpBrokerOrder(){ return ['1.peerjs.com','0.peerjs.com']; }
+function mpPeerOpts(host){
+  return {host:host||mpBrokerOrder()[0],port:443,path:'/',secure:true,debug:0,
+    config:{iceServers:[
+      {urls:'stun:stun.l.google.com:19302'},
+      {urls:'stun:stun.cloudflare.com:3478'},
+      {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}
+    ],sdpSemantics:'unified-plan'}};
+}
+function mpBrokerFailed(err){
+  const type=err&&err.type;
+  return !!(err&&(err.message==='timeout'||type==='network'||type==='server-error'||type==='socket-error'||type==='socket-closed'||type==='disconnected'));
+}
+function mpFixAppleSocket(){
+  if(!mpIsIOS()||mp._wsFix||!window.WebSocket) return;
+  const Native=window.WebSocket;
+  function WS(url, protocols){
+    if(typeof url==='string') url=url.replace(/:443(\/peerjs)/,'$1');
+    return arguments.length>1?new Native(url, protocols):new Native(url);
+  }
+  WS.prototype=Native.prototype;
+  WS.CONNECTING=Native.CONNECTING; WS.OPEN=Native.OPEN; WS.CLOSING=Native.CLOSING; WS.CLOSED=Native.CLOSED;
+  window.WebSocket=WS; mp._wsFix=true;
+}
 const mp={phase:'off',role:'',goAt:0,slot:0,max:4,mapIndex:0,code:'',name:'',shown:'',secret:false,ready:false,hostDead:false,
   peer:null,conn:null,leaving:false,acc:0,sendNow:false,diffHold:null,errOnce:0,note:'',
   roster:[],conns:new Map(),remotes:new Map(),tags:[]};
@@ -92,12 +118,32 @@ function mpDropBoard(){
   try{ if(p) p.destroy(); }catch(e){}
 }
 function mpStopWatch(){
-  const p=mp.finderPeer, c=mp.finder;
-  mp.finder=null; mp.finderPeer=null;
+  if(mp.finderTimers){ for(const t of mp.finderTimers) clearTimeout(t); }
+  mp.finderTimers=null;
+  const found=mp.finders||[];
+  mp.finders=[]; mp.finder=null; mp.finderPeer=null; mp.finderSeen=null;
   if(mp.finderSlow){ clearTimeout(mp.finderSlow); mp.finderSlow=0; }
   if(mp.finderPoll){ clearInterval(mp.finderPoll); mp.finderPoll=0; }
-  try{ if(c) c.close(); }catch(e){}
-  try{ if(p) p.destroy(); }catch(e){}
+  for(const s of found){
+    clearTimeout(s.slow); clearInterval(s.poll);
+    try{ if(s.conn) s.conn.close(); }catch(e){}
+    try{ if(s.peer) s.peer.destroy(); }catch(e){}
+  }
+}
+function mpDropFinder(slot){
+  if(mp.finders){ const i=mp.finders.indexOf(slot); if(i>=0) mp.finders.splice(i,1); }
+  clearTimeout(slot.slow); clearInterval(slot.poll);
+  slot.conn=null;
+  try{ if(slot.peer) slot.peer.destroy(); }catch(e){}
+  slot.peer=null;
+}
+function mpPaintFound(){
+  const brokers=mpBrokerOrder(), seen=mp.finderSeen;
+  const ready=!!(seen&&brokers.every(b=>seen.has(b)));
+  const all=[];
+  if(seen) for(const list of seen.values()) for(const g of list) all.push(g);
+  if(!all.length&&!ready) return;
+  mpPaintOpen(all);
 }
 function mpBoardList(){
   const out=[];
@@ -150,7 +196,8 @@ function mpPublish(){
 function mpStartReg(){
   if(mp.board||mp.regPeer||mp.role!=='host'||!window.Peer||mp.leaving) return;
   let peer;
-  try{ peer=new Peer(MP_PEER); }catch(e){ return; }
+  mpFixAppleSocket();
+  try{ peer=new Peer(mpPeerOpts(mp.broker)); }catch(e){ return; }
   mp.regPeer=peer;
   const tok=mp.dirTok||0;
   let settled=false;
@@ -178,7 +225,8 @@ function mpClaimBoard(){
   if(mp.regTries>6) return;
   const tok=mp.dirTok||0;
   let peer;
-  try{ peer=new Peer(MP_BOARD, MP_PEER); }catch(e){ return; }
+  mpFixAppleSocket();
+  try{ peer=new Peer(MP_BOARD, mpPeerOpts(mp.broker)); }catch(e){ return; }
   mp.board=peer;
   peer.on('open', ()=>{ if(mp.board!==peer||(mp.dirTok||0)!==tok) return; mp.regTries=0; mpBoardUpsertSelf(); });
   peer.on('connection', conn=>{ if(mp.board===peer) mpBoardServe(conn); });
@@ -227,39 +275,66 @@ function mpPaintOpen(games){
     host.appendChild(b);
   }
 }
-function mpFinderTry(n){
-  if(!window.Peer){ mpPaintOpen([]); return; }
+function mpFinderArm(broker, tries){
+  if(!window.Peer){ if(!mp.finderSeen) mp.finderSeen=new Map(); mp.finderSeen.set(broker, []); mpPaintFound(); return; }
+  if(!$('mpjoin')||!$('mpjoin').classList.contains('on')) return;
+  mpFixAppleSocket();
   let peer;
-  try{ peer=new Peer(MP_PEER); }catch(e){ mpPaintOpen([]); return; }
-  mp.finderPeer=peer;
+  try{ peer=new Peer(mpPeerOpts(broker)); }catch(e){ return; }
+  const slot={peer:peer, conn:null, poll:0, slow:0, broker:broker};
+  if(!mp.finders) mp.finders=[];
+  mp.finders.push(slot);
   peer.on('open', ()=>{
-    if(mp.finderPeer!==peer) return;
+    if(!mp.finders||mp.finders.indexOf(slot)<0) return;
     let conn;
     try{ conn=peer.connect(MP_BOARD,{reliable:true,serialization:'json'}); }catch(e){ return; }
-    mp.finder=conn;
-    mp.finderSlow=setTimeout(()=>{ if(mp.finder===conn) mpPaintOpen([]); }, 5000);
+    slot.conn=conn;
+    slot.slow=setTimeout(()=>{
+      if(slot.conn!==conn) return;
+      if(!mp.finderSeen) mp.finderSeen=new Map();
+      mp.finderSeen.set(broker, mp.finderSeen.get(broker)||[]);
+      mpPaintFound();
+    }, 5000);
     conn.on('open', ()=>{
-      if(mp.finder!==conn) return;
-      clearTimeout(mp.finderSlow); mp.finderSlow=0;
+      if(slot.conn!==conn) return;
+      clearTimeout(slot.slow);
       try{ conn.send({t:'list'}); }catch(e){}
-      mp.finderPoll=setInterval(()=>{ try{ if(mp.finder===conn&&conn.open) conn.send({t:'list'}); }catch(e){} }, 3000);
+      slot.poll=setInterval(()=>{ try{ if(slot.conn===conn&&conn.open) conn.send({t:'list'}); }catch(e){} }, 3000);
     });
-    conn.on('data', msg=>{ if(msg&&msg.t==='games'&&mp.finder===conn) mpPaintOpen(msg.games||[]); });
-    conn.on('close', ()=>{ if(mp.finder===conn) mpPaintOpen([]); });
+    conn.on('data', msg=>{
+      if(!(msg&&msg.t==='games'&&slot.conn===conn)) return;
+      if(!mp.finderSeen) mp.finderSeen=new Map();
+      mp.finderSeen.set(broker, msg.games||[]);
+      mpPaintFound();
+    });
+    conn.on('close', ()=>{
+      if(slot.conn!==conn) return;
+      if(!mp.finderSeen) mp.finderSeen=new Map();
+      mp.finderSeen.set(broker, []);
+      mpPaintFound();
+    });
   });
   peer.on('error', err=>{
-    if(mp.finderPeer!==peer) return;
+    if(!mp.finders||mp.finders.indexOf(slot)<0) return;
     if(!(err&&err.type==='peer-unavailable')) return;
-    mpStopWatch();
-    const again=n<5 && $('mpjoin') && $('mpjoin').classList.contains('on');
-    if(again) mp.finderSlow=setTimeout(()=>mpFinderTry(n+1), 700);
-    else mpPaintOpen([]);
+    mpDropFinder(slot);
+    if(tries>1 && $('mpjoin')&&$('mpjoin').classList.contains('on')){
+      const wait=setTimeout(()=>mpFinderArm(broker, tries-1), 700);
+      if(!mp.finderTimers) mp.finderTimers=[];
+      mp.finderTimers.push(wait);
+    }else{
+      if(!mp.finderSeen) mp.finderSeen=new Map();
+      if(!mp.finderSeen.has(broker)) mp.finderSeen.set(broker, []);
+      mpPaintFound();
+    }
   });
 }
 function mpWatchOpen(){
   mpStopWatch();
+  mp.finderSeen=new Map();
   mpPaintOpen(null);
-  mpFinderTry(0);
+  if(!window.Peer){ mpPaintOpen([]); return; }
+  for(const broker of mpBrokerOrder()) mpFinderArm(broker, broker===mpBrokerOrder()[0]?5:2);
 }
 
 function mpShow(view){
@@ -302,8 +377,9 @@ function mpDestroy(){
   mpDropReg(); mpDropBoard(); mpStopWatch();
   try{ if(mp.conn) mp.conn.close(); }catch(e){}
   for(const p of mp.conns.values()){ try{ p.conn.close(); }catch(e){} }
-  try{ if(mp.peer) mp.peer.destroy(); }catch(e){}
-  mp.peer=null; mp.conn=null; mp.conns.clear(); mp.remotes.clear(); mp.roster=[];
+  const oldPeer=mp.peer; mp.peer=null;
+  try{ if(oldPeer) oldPeer.destroy(); }catch(e){}
+  mp.conn=null; mp.conns.clear(); mp.remotes.clear(); mp.roster=[];
   mp.ready=false; mp.leaving=false; mp.hostDead=false; mp.shown=''; mp.regTries=0;
 }
 function mpRosterData(){ return mp.roster.map(p=>({id:p.id,name:p.name,slot:p.slot,host:!!p.host})); }
@@ -515,19 +591,27 @@ function mpWireConn(conn,isHostSide){
   conn.on('error',()=>{ if(mp.leaving) return; if(isHostSide) mpDrop(conn.peer); });
 }
 function mpOpenPeer(id,onOpen){
+  const broker=mp.broker;
+  mp.tok=(mp.tok||0)+1;
   mpDestroy();
+  mp.broker=broker||mpBrokerOrder()[0];
+  mpFixAppleSocket();
   const tok=mp.tok;
   let peer, settled=false;
   const finish=(err,pid)=>{ if(settled||tok!==mp.tok) return; settled=true; clearTimeout(timer); if(!err) mp.ready=true; onOpen(err,pid); };
   let timer;
-  try{ peer=id?new Peer(id,MP_PEER):new Peer(MP_PEER); }
+  try{ peer=id?new Peer(id,mpPeerOpts(mp.broker)):new Peer(mpPeerOpts(mp.broker)); }
   catch(err){ onOpen(err); return; }
   mp.peer=peer; mp.selfId=null; mp.ready=false;
-  timer=setTimeout(()=>{ try{ peer.destroy(); }catch(e){} finish(new Error('timeout')); },12000);
-  peer.on('open',pid=>{ mp.selfId=pid; finish(null,pid); });
+  timer=setTimeout(()=>{ try{ peer.destroy(); }catch(e){} finish(new Error('timeout')); },18000);
+  peer.on('open',pid=>{ if(mp.peer!==peer) return; mp.selfId=pid; finish(null,pid); });
   peer.on('error',err=>{
+    if(mp.peer!==peer) return;
     const type=err&&err.type;
-    if(type==='peer-unavailable'){ mp.dropReason='missing'; mpFail('mpjoinstat',mp.listJoin?'That game is no longer open.':'No room with that code.'); try{ if(mp.conn) mp.conn.close(); }catch(e){} if(mp.listJoin) mpRewatch(); return; }
+    if(type==='peer-unavailable'){
+      if(mp.onMiss&&mp.onMiss()) return;
+      mp.dropReason='missing'; mpFail('mpjoinstat',mp.listJoin?'That game is no longer open.':'No room with that code.'); try{ if(mp.conn) mp.conn.close(); }catch(e){} if(mp.listJoin) mpRewatch(); return;
+    }
     if(type==='network'&&mp.ready){ mpNote('Connection trouble. Still racing.'); return; }
     if(type==='unavailable-id'||type==='invalid-id'||!mp.ready) finish(err||new Error('peer'));
   });
@@ -538,15 +622,23 @@ function mpOpenPeer(id,onOpen){
 function mpCreate(){
   if(!mpNeedPeer()){ mpFail('mpcreatestat','Multiplayer is still loading. Check the internet and try again.'); return; }
   mpRemember($('mpnamec').value); mp.max=MP_CAPS.includes(mp.max)?mp.max:4;
-  mp.role='host'; mp.dropReason=''; mpFail('mpcreatestat','Creating room...'); $('mpdocreate').disabled=true;
-  const attempt=left=>{
+  mp.role='host'; mp.dropReason=''; mp.onMiss=null; mpFail('mpcreatestat','Creating room...'); $('mpdocreate').disabled=true;
+  const attempt=(left,bi)=>{
+    const brokers=mpBrokerOrder();
+    if(bi>=brokers.length){
+      $('mpdocreate').disabled=false;
+      mpFail('mpcreatestat','Could not reach the connection service.');
+      mp.role=''; mp.phase='off'; mpDestroy(); return;
+    }
+    mp.broker=brokers[bi];
     const code=mpNormCode('CLANK-'+String(1000+((Math.random()*9000)|0)));
     mp.code=code;
     mpOpenPeer(mpPeerId(code),(err,pid)=>{
-      if(err&&err.type==='unavailable-id'&&left>0){ attempt(left-1); return; }
+      if(err&&err.type==='unavailable-id'&&left>0){ attempt(left-1, bi); return; }
+      if(err&&mpBrokerFailed(err)&&bi+1<brokers.length){ attempt(4, bi+1); return; }
       $('mpdocreate').disabled=false;
       if(err){
-        mpFail('mpcreatestat',err.message==='timeout'||err.type==='network'?'Could not reach the connection service.':'Could not create a room.');
+        mpFail('mpcreatestat',mpBrokerFailed(err)?'Could not reach the connection service.':'Could not create a room.');
         mp.role=''; mp.phase='off'; mpDestroy(); return;
       }
       mpHideSecret();
@@ -554,7 +646,7 @@ function mpCreate(){
       mpShow('lobby'); mpPaintLobby(); mpFail('mplobbystat',''); mpFail('mpcreatestat','');
     });
   };
-  attempt(4);
+  attempt(4, 0);
 }
 function mpJoin(){
   const code=mpNormCode($('mpcodein').value);
@@ -564,26 +656,38 @@ function mpJoin(){
 function mpRewatch(){
   if($('mpjoin')&&$('mpjoin').classList.contains('on')) mpWatchOpen();
 }
-function mpJoinHost(hostPeer, code, fromList){
+function mpJoinHost(hostPeer, code, fromList, bi){
+  bi=bi|0;
+  const brokers=mpBrokerOrder();
   if(!mpNeedPeer()){ mpFail('mpjoinstat','Multiplayer is still loading. Check the internet and try again.'); return; }
   if(!code) code=mpCodeFromId(hostPeer);
   if(!code||typeof hostPeer!=='string'||hostPeer.indexOf('cr-clank-')!==0){ mpFail('mpjoinstat','That game is no longer open.'); mpRewatch(); return; }
+  if(bi>=brokers.length){ mpFail('mpjoinstat','Could not reach the connection service.'); mp.role=''; mpRewatch(); return; }
   mp.listJoin=!!fromList;
   mpStopWatch();
   mpRemember($('mpnamej').value); mp.role='client'; mp.code=code; mp.hostPeer=hostPeer; mp.dropReason='';
+  mp.broker=brokers[bi];
+  if(mp.joinSlow){ clearTimeout(mp.joinSlow); mp.joinSlow=0; }
   mpFail('mpjoinstat', fromList?'Joining...':'Joining '+code+'...');
   $('mpdojoin').disabled=true;
   mpOpenPeer(null,(err)=>{
     $('mpdojoin').disabled=false;
+    if(err&&mpBrokerFailed(err)&&bi+1<brokers.length){ mpJoinHost(hostPeer, code, fromList, bi+1); return; }
     if(err){ mpFail('mpjoinstat','Could not reach the connection service.'); mp.role=''; mpDestroy(); mpRewatch(); return; }
     mpHideSecret();
     let conn; try{ conn=mp.peer.connect(mp.hostPeer,{reliable:true,serialization:'json'}); }
     catch(e){ mpFail('mpjoinstat','Could not open a connection.'); mpRewatch(); return; }
     mp.conn=conn;
-    const slow=setTimeout(()=>{ if(mp.phase!=='lobby'){ mp.dropReason='missing'; mpFail('mpjoinstat',mp.listJoin?'That game is no longer open.':'No room with that code.'); try{ conn.close(); }catch(e){} mpRewatch(); } },10000);
-    conn.on('open',()=>{ try{ conn.send({t:'hello',name:mpPublicName()}); }catch(e){} clearTimeout(slow); });
+    mp.joinSlow=setTimeout(()=>{ mp.joinSlow=0; if(mp.phase!=='lobby'&&mp.broker===brokers[bi]){ mp.dropReason='missing'; mpFail('mpjoinstat',mp.listJoin?'That game is no longer open.':'No room with that code.'); try{ conn.close(); }catch(e){} mpRewatch(); } },15000);
+    conn.on('open',()=>{ if(mp.joinSlow){ clearTimeout(mp.joinSlow); mp.joinSlow=0; } try{ conn.send({t:'hello',name:mpPublicName()}); }catch(e){} });
     mpWireConn(conn,false);
   });
+  mp.onMiss=()=>{
+    if(bi+1>=brokers.length) return false;
+    mp.onMiss=null;
+    mpJoinHost(hostPeer, code, fromList, bi+1);
+    return true;
+  };
 }
 
 function mpToLobby(){
