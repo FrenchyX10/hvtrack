@@ -54,7 +54,16 @@ function swallow(e){
   if(e.metaKey||(e.ctrlKey&&!e.code.startsWith('Control'))) return;
   if(capturing()||isBound(e.code)||navOf(e.code)||e.code.startsWith('Alt')) e.preventDefault();
 }
-addEventListener('keydown',e=>{ swallow(e); padActive=false; setTouch(false); keys[e.code]=true; pressCode(e.code,e.repeat); });
+// the multiplayer lobby is its own screen. Keys and the pad must not move the track select behind it, or start that race.
+function mpKeysOff(){
+  try{ if(typeof $!=='function') return false; const el=$('mp'); return !!(el&&el.classList&&el.classList.contains('show')); }
+  catch(e){ return false; }
+}
+addEventListener('keydown',e=>{
+  if(mpKeysOff()) return;
+  if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')) return;   // a name or room-code field must take the keys (solo menus have none)
+  swallow(e); padActive=false; setTouch(false); keys[e.code]=true; pressCode(e.code,e.repeat);
+});
 addEventListener('keyup',e=>{ swallow(e); keys[e.code]=false; });
 addEventListener('mousedown',e=>{ if(e.button>0) e.preventDefault(); const c='Mouse'+e.button; padActive=false; keys[c]=true; pressCode(c,false); });   // (the wheel button would start autoscroll)
 addEventListener('mouseup',e=>{ if(e.button>0) e.preventDefault(); keys['Mouse'+e.button]=false; });
@@ -85,6 +94,7 @@ function pollPad(dt){
   const edge=i=>{ const on=btn(i), was=padWas[i]; padWas[i]=on; return on&&!was; };
   const a=edge(PAD.A), b=edge(PAD.B), y=edge(PAD.Y), start=edge(PAD.START), lb=edge(PAD.LB), rb=edge(PAD.RB);
   if(a||b||y||start||lb||rb||ax||ay||dpad||btn(PAD.UP)||btn(PAD.DOWN)||padState.thr||padState.brk){ if(!padActive){ padActive=true; setTouch(false); touchUse(false); refreshHints(); } }
+  if(mpKeysOff()){ padNav=null; return; }
   if(capturing()) return;
   if(uiTop()){
     if(a) uiNav('confirm',false); if(b) uiNav('cancel',false); if(lb||rb) uiNav('tab',false);

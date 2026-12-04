@@ -1,0 +1,496 @@
+'use strict';
+// Peer-to-peer multiplayer on top of the solo race. PeerJS (CDN) is the only connection: no game server.
+// Solo physics, AI, tracks and menus are left alone. While mpRacing() is false every hook below returns immediately.
+const MP_HEX=['#d11714','#2661e0','#f2c71a','#33ad40','#9e40c7','#f2801a','#1abfd1','#f2598c'];
+const MP_CAPS=[2,3,4,6,8];
+const MP_GRID=[[0,0],[-12,10],[-12,-10],[-22,10],[-22,-10],[-32,10],[-32,-10],[-42,0]];
+const MP_PEER={host:'0.peerjs.com',port:443,path:'/',secure:true,debug:0,
+  config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
+const mp={phase:'off',role:'',goAt:0,slot:0,max:4,mapIndex:0,code:'',name:'',ready:false,hostDead:false,
+  peer:null,conn:null,leaving:false,acc:0,sendNow:false,diffHold:null,errOnce:0,note:'',
+  roster:[],conns:new Map(),remotes:new Map(),tags:[]};
+
+function mpRacing(){ return mp.phase==='race'||mp.phase==='podium'; }
+function mpLocalMesh(){ return mpRacing()?carGLs[(mp.slot||0)%carGLs.length]:carGLs[0]; }
+function mpEsc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function mpClean(s){
+  s=String(s||'').replace(/[<>&]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
+  return s||mp.name||'Racer';
+}
+function mpDefaultName(){
+  try{ const k=sessionStorage.getItem('cr-mp-name'); if(k) return k; }catch(e){}
+  const n='Racer_'+String(1000+((Math.random()*9000)|0));
+  try{ sessionStorage.setItem('cr-mp-name',n); }catch(e){}
+  return n;
+}
+function mpRemember(n){ mp.name=mpClean(n); try{ sessionStorage.setItem('cr-mp-name',mp.name); }catch(e){} }
+function mpHex(slot){ return MP_HEX[(slot||0)%MP_HEX.length]; }
+function mpMapId(){ return LEVEL_ORDER[mp.mapIndex]||LEVEL_ORDER[0]; }
+function mpNormCode(s){
+  s=String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(/^\d{4}$/.test(s)) s='CLANK'+s;
+  if(!/^CLANK\d{4}$/.test(s)) return '';
+  return 'CLANK-'+s.slice(5);
+}
+function mpPeerId(code){ return 'cr-'+code.toLowerCase(); }
+
+function mpShow(view){
+  $('mp').classList.add('show');
+  for(const id of ['mphome','mpcreate','mpjoin','mplobby']) $(id).classList.toggle('on',id==='mp'+view);
+  $('mptit').textContent=view==='lobby'?'LOBBY':view==='create'?'CREATE RACE':view==='join'?'JOIN RACE':'MULTIPLAYER';
+}
+function mpOpenMenu(){
+  mp.mapIndex=Math.max(0,Math.min(sel|0,LEVEL_ORDER.length-1));
+  mp.name=mpDefaultName();
+  $('mpnamec').value=mp.name; $('mpnamej').value=mp.name;
+  mpPaintMap(); mpPaintMax();
+  $('mpcreatestat').textContent=''; $('mpjoinstat').textContent='';
+  mpShow('home');
+}
+function mpPaintMap(){
+  const L=LEVELS[mpMapId()];
+  $('mpmapname').textContent=L?(L.name||mpMapId()):mpMapId();
+}
+function mpPaintMax(){
+  const host=$('mpmaxes');
+  if(!host.childElementCount){
+    for(const n of MP_CAPS){ const b=document.createElement('button'); b.type='button'; b.className='mpmax'; b.textContent=String(n); b.dataset.n=String(n);
+      b.addEventListener('click',()=>{ mp.max=n; mpPaintMax(); }); host.appendChild(b); }
+  }
+  for(const b of host.children) b.classList.toggle('on',+b.dataset.n===mp.max);
+}
+function mpFail(el,text){ if($(el)) $(el).textContent=text||''; }
+
+function mpNeedPeer(){
+  if(window.Peer) return true;
+  return false;
+}
+function mpDestroy(){
+  mp.leaving=true;
+  try{ if(mp.conn) mp.conn.close(); }catch(e){}
+  for(const p of mp.conns.values()){ try{ p.conn.close(); }catch(e){} }
+  try{ if(mp.peer) mp.peer.destroy(); }catch(e){}
+  mp.peer=null; mp.conn=null; mp.conns.clear(); mp.remotes.clear(); mp.roster=[];
+  mp.ready=false; mp.leaving=false; mp.hostDead=false;
+}
+function mpRosterData(){ return mp.roster.map(p=>({id:p.id,name:p.name,slot:p.slot,host:!!p.host})); }
+function mpBroadcast(msg,except){
+  for(const p of mp.conns.values()){ if(p.id===except) continue; try{ p.conn.send(msg); }catch(e){} }
+}
+function mpTakeSlot(){
+  const used=new Set(mp.roster.map(p=>p.slot));
+  for(let i=1;i<mp.max;i++) if(!used.has(i)) return i;
+  return 1;
+}
+function mpApplyRoster(list,mapId){
+  if(Array.isArray(list)) mp.roster=list.map(p=>({id:p.id,name:mpClean(p.name),slot:p.slot|0,host:!!p.host}));
+  if(mapId&&LEVELS[mapId]){ const i=LEVEL_ORDER.indexOf(mapId); if(i>=0) mp.mapIndex=i; }
+  mpPaintLobby();
+}
+function mpPaintLobby(){
+  const id=mpMapId(), L=LEVELS[id], cap=mp.max, n=mp.roster.length;
+  $('mpcode').textContent=mp.code||'';
+  $('mpmeta').innerHTML='<b>'+mpEsc(L?L.name:id)+'</b> &nbsp;&middot;&nbsp; '+n+' / '+cap+' RACERS';
+  const host=$('mpplist'); host.innerHTML='';
+  const rows=mp.roster.slice().sort((a,b)=>a.slot-b.slot);
+  for(const p of rows){
+    const d=document.createElement('div'); d.className='mppl';
+    const self=p.id&&p.id===mp.selfId;
+    d.innerHTML='<i style="background:'+mpHex(p.slot)+'"></i><span>'+mpEsc(p.name)+'</span>'+(p.host?'<span class="you">HOST</span>':self?'<span class="you">YOU</span>':'');
+    host.appendChild(d);
+  }
+  const hosting=mp.role==='host';
+  $('mpstart').style.display=hosting?'':'none';
+  $('mpwait').style.display=hosting?'none':'';
+  $('mpwait').textContent=mp.racingWait?'Race in progress. Waiting for the next start.':'Waiting for host...';
+  $('mpstart').disabled=!mp.ready;
+  $('mpstart').classList.toggle('off',!mp.ready);
+}
+function mpNote(text){
+  mp.note=text||'';
+  const b=$('mpbanner');
+  b.textContent=mp.note;
+  b.classList.toggle('on',!!mp.note);
+}
+
+function mpForceDiff(){
+  if(mp.diffHold||!DIFF.explore) return;
+  mp.diffHold=difficulty; difficulty='medium'; DIFF=DIFFICULTIES.medium;
+}
+function mpRestoreDiff(){
+  if(!mp.diffHold) return;
+  difficulty=mp.diffHold; DIFF=DIFFICULTIES[difficulty]||DIFF; mp.diffHold=null;
+}
+function mpPlaceGrid(){
+  const g=MP_GRID[(mp.slot||0)%MP_GRID.length], idx=(car.idx+g[0]+M)%M, t=track[idx], lat=g[1];
+  car.x=t.x+t.tz*lat; car.z=t.z-t.tx*lat; car.yaw=Math.atan2(t.tx,t.tz);
+  const dk=bridgeDeckAt(car.x,car.z); car.y=dk!==null?dk:hAt(car.x,car.z);
+  car.vx=car.vy=car.vz=0; car.ux=0; car.uy=1; car.uz=0; car.nx=0; car.ny=1; car.nz=0;
+  car.idx=idx; car.steer=0; car.spin=0; car.grounded=true;
+  for(const gate of GATES) gate.prevA=(car.x-gate.x)*gate.tx+(car.z-gate.z)*gate.tz;
+}
+function mpClearFloats(){
+  const tags=$('mptags'); if(tags) tags.innerHTML='';
+  const stand=$('mpstand'); if(stand) stand.innerHTML='';
+  document.documentElement.classList.remove('mprace');
+}
+function mpBeginRace(mapId,goAt){
+  if(!LEVELS[mapId]){ mpNote('That map is not in this build.'); return; }
+  mp.phase='race'; mp.goAt=goAt; mp.racingWait=false; mp.hostDead=false; mp.sendNow=true; mp.acc=0;
+  for(const r of mp.remotes.values()){ r.buf.length=0; r.off=null; r.fin=false; r.finT=0; r.prog=0; r.nitro=false; }
+  $('mp').classList.remove('show'); $('mppod').classList.remove('show');
+  document.documentElement.classList.add('mprace');
+  closeAll(); race.state='loading'; setMode('loading');
+  elLoading.textContent='LOADING '+(LEVELS[mapId].name||mapId)+' ...';
+  setTimeout(()=>{
+    try{
+      loadLevel(mapId); mpForceDiff(); startRace(); tut.on=false; mpPlaceGrid();
+      const real=(goAt-Date.now())/1000; race.countdown=real; race.goSaid=real<=0.2;
+      setMode('play'); mp.sendNow=true;
+    }catch(err){ console.warn(err); mpNote('Could not start that map.'); mpToLobby(); }
+  },40);
+}
+
+function mpMakeRemote(id,name,slot){
+  return {id,name:name||'Racer',slot:slot|0,buf:[],off:null,prog:0,lap:1,fin:false,finT:0,nitro:false,
+    vis:{x:0,y:0,z:0,yaw:0,ux:0,uy:1,uz:0,steer:0,spin:0,wreckT:0,nitroOn:false,fireSafe:0,inv:0}};
+}
+function mpRemote(id,name,slot){
+  let r=mp.remotes.get(id);
+  if(!r){ r=mpMakeRemote(id,name,slot); mp.remotes.set(id,r); }
+  if(name) r.name=name;
+  if(slot!==undefined) r.slot=slot|0;
+  return r;
+}
+function mpIngest(msg){
+  if(!msg||!msg.id||msg.id===mp.selfId) return;
+  const info=mp.roster.find(p=>p.id===msg.id);
+  const r=mpRemote(msg.id,info&&info.name,info?info.slot:msg.slot);
+  const now=performance.now(), sent=+msg.s||now;
+  if(r.off==null||sent+r.off>now+1500||sent+r.off<now-8000){ r.off=now-sent; r.buf.length=0; }
+  const t=sent+r.off;
+  if(r.buf.length&&t<r.buf[r.buf.length-1].t) return;
+  r.buf.push({t,x:+msg.x||0,y:+msg.y||0,z:+msg.z||0,yaw:+msg.yaw||0,ux:+msg.ux||0,uy:msg.uy==null?1:+msg.uy,uz:+msg.uz||0,st:+msg.st||0,sp:+msg.sp||0,n:msg.n?1:0,w:msg.w?1:0});
+  if(r.buf.length>16) r.buf.shift();
+  r.prog=+msg.p||0; r.lap=msg.lap||1; r.fin=!!msg.fin; r.finT=+msg.ft||0; r.nitro=!!msg.n;
+}
+function mpBlend(buf,now){
+  if(!buf.length) return null;
+  const t=now-120;
+  let i=0; while(i<buf.length-1&&buf[i+1].t<=t) i++;
+  const a=buf[i], b=buf[Math.min(i+1,buf.length-1)];
+  if(b===a||b.t<=a.t||t<=a.t) return a;
+  const u=clamp((t-a.t)/(b.t-a.t),0,1);
+  let ux=lerp(a.ux,b.ux,u), uy=lerp(a.uy,b.uy,u), uz=lerp(a.uz,b.uz,u), ul=Math.hypot(ux,uy,uz)||1;
+  return {x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u),z:lerp(a.z,b.z,u),yaw:a.yaw+angDiff(b.yaw,a.yaw)*u,
+    ux:ux/ul,uy:uy/ul,uz:uz/ul,st:lerp(a.st,b.st,u),sp:lerp(a.sp,b.sp,u),n:b.n,w:b.w};
+}
+function mpState(){
+  let prog=0; try{ prog=playerProg(); }catch(e){}
+  return {t:'st',s:performance.now(),slot:mp.slot,
+    x:+car.x.toFixed(2),y:+car.y.toFixed(2),z:+car.z.toFixed(2),yaw:+car.yaw.toFixed(3),
+    ux:+car.ux.toFixed(2),uy:+car.uy.toFixed(2),uz:+car.uz.toFixed(2),
+    st:+car.steer.toFixed(2),sp:+(car.spin||0).toFixed(2),n:car.nitroOn?1:0,w:car.wreckT>0?1:0,
+    p:+prog.toFixed(4),lap:race.lap|0,fin:race.state==='finished'?1:0,ft:+(race.finishT||0).toFixed(3)};
+}
+function mpSend(){
+  if(!mpRacing()) return;
+  const st=mpState();
+  try{
+    if(mp.role==='host'){ st.id=mp.selfId; mpBroadcast(st); }
+    else if(mp.conn) mp.conn.send(st);
+  }catch(e){}
+}
+function mpOrder(){
+  let prog=0; try{ prog=playerProg(); }catch(e){}
+  const rows=[{name:mp.name,slot:mp.slot|0,prog,fin:race.state==='finished',finT:race.finishT||0,self:true}];
+  for(const r of mp.remotes.values()) rows.push({name:r.name,slot:r.slot|0,prog:r.prog||0,fin:!!r.fin,finT:r.finT||0,self:false});
+  rows.sort((a,b)=>{
+    if(a.fin!==b.fin) return a.fin?-1:1;
+    if(a.fin&&b.fin&&a.finT!==b.finT) return a.finT-b.finT;
+    if(a.prog!==b.prog) return b.prog-a.prog;
+    return a.slot-b.slot;
+  });
+  return rows;
+}
+function mpNitroFx(){
+  const now=performance.now();
+  for(const r of mp.remotes.values()){
+    const s=mpBlend(r.buf,now); if(!s||s.w||!r.nitro) continue;
+    emit(s.x-Math.sin(s.yaw)*2.1,s.y+.45,s.z-Math.cos(s.yaw)*2.1,-Math.sin(s.yaw)*10,rr(1,4),-Math.cos(s.yaw)*10,.22,.16,[1,.45,.05],{grav:8,a:.85,hot:true});
+  }
+}
+
+function mpWelcome(msg){
+  mp.slot=msg.slot|0; mp.max=msg.max|0||mp.max; mp.code=msg.code||mp.code; mp.selfId=mp.peer&&mp.peer.id;
+  mp.racingWait=!!msg.racing;
+  mpApplyRoster(msg.players,msg.map);
+  mp.phase='lobby'; mpFail('mpjoinstat',''); mpFail('mplobbystat','');
+  mpShow('lobby'); mpPaintLobby();
+}
+function mpOnLobbyMsg(msg,fromId){
+  if(!msg||typeof msg!=='object') return;
+  if(msg.t==='full'){ mp.dropReason='full'; mpFail('mpjoinstat','Room full.'); mpDestroy(); mpShow('join'); return; }
+  if(msg.t==='welcome'){ mpWelcome(msg); return; }
+  if(msg.t==='roster'){ mpApplyRoster(msg.players,msg.map); if(msg.max) mp.max=msg.max|0; return; }
+  if(msg.t==='start'&&msg.map&&msg.at){ mpBeginRace(msg.map,msg.at); return; }
+  if(msg.t==='st'){ if(fromId&&!msg.id) msg.id=fromId; mpIngest(msg); return; }
+  if(msg.t==='lobby'){ if(mp.phase!=='lobby') mpToLobby(); return; }
+}
+function mpDrop(id){
+  const p=mp.conns.get(id);
+  if(p){ try{ p.conn.close(); }catch(e){} mp.conns.delete(id); }
+  mp.roster=mp.roster.filter(r=>r.id!==id);
+  mp.remotes.delete(id);
+  if(mp.role==='host'&&mp.peer&&!mp.leaving){
+    try{ mpBroadcast({t:'roster',players:mpRosterData(),map:mpMapId(),max:mp.max}); }catch(e){}
+    if(mp.phase==='lobby') mpPaintLobby();
+  }
+}
+function mpHostGone(){
+  if(mp.leaving||mp.dropReason) return;
+  mp.hostDead=true; mp.remotes.clear(); mp.conn=null;
+  if(mp.phase==='race'||mp.phase==='podium'){ mpNote('Host disconnected. Your race keeps going.'); return; }
+  mpFail('mpjoinstat','The host left the room.');
+  mpFail('mplobbystat','The host left the room.');
+  mp.phase='off'; mpDestroy();
+  if($('mp').classList.contains('show')) mpShow('home');
+}
+function mpWireConn(conn,isHostSide){
+  conn.on('data',msg=>{
+    try{
+      if(isHostSide&&msg&&msg.t==='hello'){
+        if(mp.conns.has(conn.peer)) return;
+        if(mp.roster.length>=mp.max){ try{ conn.send({t:'full'}); }catch(e){} setTimeout(()=>{ try{ conn.close(); }catch(e){} },40); return; }
+        const slot=mpTakeSlot(), name=mpClean(msg.name);
+        const rec={id:conn.peer,name,slot,host:false,conn};
+        mp.conns.set(conn.peer,rec); mp.roster.push({id:conn.peer,name,slot,host:false});
+        try{ conn.send({t:'welcome',slot,code:mp.code,map:mpMapId(),max:mp.max,players:mpRosterData(),racing:mpRacing()}); }catch(e){}
+        mpBroadcast({t:'roster',players:mpRosterData(),map:mpMapId(),max:mp.max});
+        if(mp.phase==='lobby') mpPaintLobby();
+        return;
+      }
+      if(isHostSide&&msg&&msg.t==='st'){
+        msg.id=conn.peer; mpIngest(msg); mpBroadcast(msg,conn.peer); return;
+      }
+      if(isHostSide&&msg&&msg.t==='lobby'){ mpBroadcast({t:'lobby'}); if(mp.phase!=='lobby') mpToLobby(); return; }
+      if(!isHostSide) mpOnLobbyMsg(msg,mp.peer&&mp.hostPeer);
+    }catch(err){ if(!mp.errOnce){ mp.errOnce=1; console.warn('multiplayer',err); } }
+  });
+  conn.on('close',()=>{ if(mp.leaving) return; if(isHostSide) mpDrop(conn.peer); else mpHostGone(); });
+  conn.on('error',()=>{ if(mp.leaving) return; if(isHostSide) mpDrop(conn.peer); });
+}
+function mpOpenPeer(id,onOpen){
+  mpDestroy();
+  const tok=mp.tok;
+  let peer, settled=false;
+  const finish=(err,pid)=>{ if(settled||tok!==mp.tok) return; settled=true; clearTimeout(timer); if(!err) mp.ready=true; onOpen(err,pid); };
+  let timer;
+  try{ peer=id?new Peer(id,MP_PEER):new Peer(MP_PEER); }
+  catch(err){ onOpen(err); return; }
+  mp.peer=peer; mp.selfId=null; mp.ready=false;
+  timer=setTimeout(()=>{ try{ peer.destroy(); }catch(e){} finish(new Error('timeout')); },12000);
+  peer.on('open',pid=>{ mp.selfId=pid; finish(null,pid); });
+  peer.on('error',err=>{
+    const type=err&&err.type;
+    if(type==='peer-unavailable'){ mp.dropReason='missing'; mpFail('mpjoinstat','No room with that code.'); try{ if(mp.conn) mp.conn.close(); }catch(e){} return; }
+    if(type==='network'&&mp.ready){ mpNote('Connection trouble. Still racing.'); return; }
+    if(type==='unavailable-id'||type==='invalid-id'||!mp.ready) finish(err||new Error('peer'));
+  });
+  peer.on('disconnected',()=>{ try{ if(mp.peer&&!mp.leaving&&tok===mp.tok) mp.peer.reconnect(); }catch(e){} });
+  if(mp.role==='host') peer.on('connection',conn=>mpWireConn(conn,true));
+}
+
+function mpCreate(){
+  if(!mpNeedPeer()){ mpFail('mpcreatestat','Multiplayer is still loading. Check the internet and try again.'); return; }
+  mpRemember($('mpnamec').value); mp.max=MP_CAPS.includes(mp.max)?mp.max:4;
+  mp.role='host'; mp.dropReason=''; mpFail('mpcreatestat','Creating room...'); $('mpdocreate').disabled=true;
+  const attempt=left=>{
+    const code=mpNormCode('CLANK-'+String(1000+((Math.random()*9000)|0)));
+    mp.code=code;
+    mpOpenPeer(mpPeerId(code),(err,pid)=>{
+      if(err&&err.type==='unavailable-id'&&left>0){ attempt(left-1); return; }
+      $('mpdocreate').disabled=false;
+      if(err){
+        mpFail('mpcreatestat',err.message==='timeout'||err.type==='network'?'Could not reach the connection service.':'Could not create a room.');
+        mp.role=''; mp.phase='off'; mpDestroy(); return;
+      }
+      mp.phase='lobby'; mp.roster=[{id:pid,name:mp.name,slot:0,host:true}]; mp.slot=0;
+      mpShow('lobby'); mpPaintLobby(); mpFail('mplobbystat',''); mpFail('mpcreatestat','');
+    });
+  };
+  attempt(4);
+}
+function mpJoin(){
+  if(!mpNeedPeer()){ mpFail('mpjoinstat','Multiplayer is still loading. Check the internet and try again.'); return; }
+  const code=mpNormCode($('mpcodein').value);
+  if(!code){ mpFail('mpjoinstat','Enter a room code like CLANK-4821.'); return; }
+  mpRemember($('mpnamej').value); mp.role='client'; mp.code=code; mp.hostPeer=mpPeerId(code); mp.dropReason='';
+  mpFail('mpjoinstat','Joining '+code+'...');
+  $('mpdojoin').disabled=true;
+  mpOpenPeer(null,(err)=>{
+    $('mpdojoin').disabled=false;
+    if(err){ mpFail('mpjoinstat','Could not reach the connection service.'); mp.role=''; mpDestroy(); return; }
+    let conn; try{ conn=mp.peer.connect(mp.hostPeer,{reliable:true,serialization:'json'}); }
+    catch(e){ mpFail('mpjoinstat','Could not open a connection.'); return; }
+    mp.conn=conn;
+    const slow=setTimeout(()=>{ if(mp.phase!=='lobby'){ mp.dropReason='missing'; mpFail('mpjoinstat','No room with that code.'); try{ conn.close(); }catch(e){} } },10000);
+    conn.on('open',()=>{ try{ conn.send({t:'hello',name:mp.name}); }catch(e){} clearTimeout(slow); });
+    mpWireConn(conn,false);
+  });
+}
+
+function mpToLobby(){
+  const was=mp.phase;
+  mp.phase='lobby'; mp.goAt=0; mpRestoreDiff();
+  mpClearFloats();
+  $('mppod').classList.remove('show'); mpNote('');
+  try{ closeAll(); }catch(e){}
+  race.state='menu'; setMode('menu');
+  if(was==='race'||was==='podium'){ /* cars stop because the menu frame does not simulate */ }
+  mpShow('lobby'); mpPaintLobby();
+}
+function mpRequestLobby(){
+  if(mp.hostDead||(mp.role!=='host'&&!mp.conn)){ mpExitSolo(); return; }
+  if(mp.role==='host'){ mpBroadcast({t:'lobby'}); mpToLobby(); }
+  else { try{ mp.conn.send({t:'lobby'}); }catch(e){} mpToLobby(); }
+}
+function mpExitSolo(){
+  const racing=mpRacing();
+  mp.phase='off'; mp.goAt=0; mpRestoreDiff(); mpDestroy(); mpNote('');
+  $('mp').classList.remove('show'); $('mppod').classList.remove('show');
+  mpClearFloats();
+  if(racing||race.state!=='menu') showMenu();
+}
+function mpLeaveRoom(){
+  mpDestroy(); mp.role=''; mp.phase='off'; mp.goAt=0; mpRestoreDiff();
+  mpClearFloats();
+  $('mppod').classList.remove('show');
+  mpShow('home');
+}
+function mpStart(){
+  if(mp.role!=='host'||!mp.ready) return;
+  const goAt=Date.now()+6000, map=mpMapId();
+  mpBroadcast({t:'start',map,at:goAt});
+  mpBeginRace(map,goAt);
+}
+function mpShowPodium(){
+  if(!mpRacing()&&mp.phase!=='podium') return;
+  mp.phase='podium';
+  mpPaintPodium();
+  $('mppod').classList.add('show');
+  $('mpodbtn').textContent=mp.hostDead?'BACK TO SOLO':'BACK TO LOBBY';
+}
+function mpPaintPodium(){
+  const rows=mpOrder(), host=$('mprows'); host.innerHTML='';
+  rows.forEach((r,i)=>{
+    const d=document.createElement('div'); d.className='mpod p'+(i+1)+(r.self?' me':'');
+    const time=r.fin?fmt(r.finT||0):'RACING';
+    d.innerHTML='<b>'+ord(i+1)+'</b><i style="background:'+mpHex(r.slot)+';width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px #000;flex:none"></i><span>'+mpEsc(r.name)+'</span><span class="tm">'+mpEsc(String(time).toUpperCase())+'</span>';
+    host.appendChild(d);
+  });
+}
+
+function mpTick(dt){
+  try{
+    if(!mpRacing()) return;
+    if(race.state==='countdown'&&mp.goAt){ const real=(mp.goAt-Date.now())/1000; if(real>3.2) race.countdown=3.2; }
+    const rows=mpOrder(), me=rows.findIndex(r=>r.self); if(me>=0) race.place=me+1;
+    mp.acc+=dt; if(mp.sendNow||mp.acc>=0.05){ mp.acc=0; mp.sendNow=false; mpSend(); }
+    if((mp.fx=(mp.fx||0)+1)%2===0) mpNitroFx();
+  }catch(err){ if(!mp.errOnce){ mp.errOnce=1; console.warn('multiplayer',err); } }
+}
+function mpDrawRemotes(drawCar){
+  if(!mpRacing()) return;
+  try{
+    const now=performance.now();
+    for(const r of mp.remotes.values()){
+      const s=mpBlend(r.buf,now); if(!s) continue;
+      const c=r.vis; c.x=s.x; c.y=s.y; c.z=s.z; c.yaw=s.yaw; c.ux=s.ux; c.uy=s.uy; c.uz=s.uz; c.steer=s.st; c.spin=s.sp; c.nitroOn=!!s.n; c.wreckT=s.w?1:0;
+      if(s.w||Math.hypot(c.x-car.x,c.z-car.z)>700) continue;
+      if(Math.hypot(c.x-car.x,c.z-car.z)<220){
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+        updateShadow(c); drawMesh(shadowBufs,M4.ident(),0.38);
+        gl.depthMask(true); gl.disable(gl.BLEND);
+      }
+      drawCar(c,carGLs[r.slot%carGLs.length]);
+    }
+  }catch(err){
+    try{ gl.depthMask(true); gl.disable(gl.BLEND); }catch(e){}
+    if(!mp.errOnce){ mp.errOnce=1; console.warn('multiplayer',err); }
+  }
+}
+function mpProject(x,y,z){
+  const target=cam.target||[car.x+Math.sin(cam.yaw)*5,car.y+2,car.z+Math.cos(cam.yaw)*5];
+  const view=M4.lookAt(cam.pos,target,[0,1,0]);
+  const far=(typeof EXPAND_TERRAIN_AROUND_LEVEL!=='undefined'&&EXPAND_TERRAIN_AROUND_LEVEL)?60000:900;
+  const vp=M4.mul(M4.persp(cam.fov,aspect,NEAR_PLANE,far),view);
+  const cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15]; if(cw<0.08) return null;
+  const cx=vp[0]*x+vp[4]*y+vp[8]*z+vp[12], cy=vp[1]*x+vp[5]*y+vp[9]*z+vp[13];
+  return {x:(cx/cw*0.5+0.5)*innerWidth,y:(0.5-cy/cw*0.5)*innerHeight};
+}
+function mpPresent(){
+  try{
+    const tags=$('mptags');
+    if(!mpRacing()){ if(tags) tags.innerHTML=''; return; }
+    const rows=mpOrder();
+    if(typeof elPos!=='undefined'&&elPos){ const me=rows.findIndex(r=>r.self); if(me>=0) elPos.textContent=ord(me+1)+' PLACE'; }
+    const stand=$('mpstand'); stand.innerHTML=rows.map((r,i)=>'<div class="'+(r.self?'me':'')+'"><i style="background:'+mpHex(r.slot)+'"></i>'+ord(i+1)+' '+mpEsc(r.name)+(r.fin?' FIN':'')+'</div>').join('');
+    if(typeof mapBase!=='undefined'&&mapBase&&mapBase.X){
+      for(const r of mp.remotes.values()){
+        const s=r.buf.length?r.buf[r.buf.length-1]:null; if(!s) continue;
+        mctx.fillStyle=mpHex(r.slot); mctx.strokeStyle='#000'; mctx.lineWidth=1.5;
+        mctx.beginPath(); mctx.arc(clamp(mapBase.X(s.x),4,MS-4),clamp(mapBase.Z(s.z),4,MS-4),3.8,0,7); mctx.fill(); mctx.stroke();
+      }
+      const X=mapBase.X, Z=mapBase.Z, cx=clamp(X(car.x),6,MS-6), cz=clamp(Z(car.z),6,MS-6), fx=Math.sin(car.yaw), fz=Math.cos(car.yaw);
+      mctx.fillStyle=mpHex(mp.slot); mctx.strokeStyle='#fff'; mctx.lineWidth=2;
+      mctx.beginPath(); mctx.moveTo(cx+fx*8,cz+fz*8); mctx.lineTo(cx-fx*5+fz*5,cz-fz*5-fx*5); mctx.lineTo(cx-fx*5-fz*5,cz-fz*5+fx*5); mctx.closePath(); mctx.fill(); mctx.stroke();
+    }
+    const now=performance.now(); let html='';
+    for(const r of mp.remotes.values()){
+      const s=mpBlend(r.buf,now); if(!s) continue;
+      const p=mpProject(s.x,s.y+2.8,s.z); if(!p||p.x<-40||p.y<-40||p.x>innerWidth+40||p.y>innerHeight+40) continue;
+      const dist=Math.hypot(s.x-cam.pos[0],s.z-cam.pos[2]); if(dist>420) continue;
+      const fs=clamp(20-dist*0.03,11,18);
+      html+='<div class="mptag" style="left:'+p.x+'px;top:'+p.y+'px;font-size:'+fs+'px"><i style="background:'+mpHex(r.slot)+'"></i>'+mpEsc(r.name)+(r.nitro?'<span class="nitro"> NITRO</span>':'')+'</div>';
+    }
+    tags.innerHTML=html;
+    if($('mppod').classList.contains('show')) mpPaintPodium();
+  }catch(err){ if(!mp.errOnce){ mp.errOnce=1; console.warn('multiplayer',err); } }
+}
+
+try{
+  const mpOpenPauseSolo=openPause;
+  openPause=function(){
+    mpOpenPauseSolo();
+    if(!mpRacing()) return;
+    setList('pause','plist',[
+      {t:'RETURN TO GAME',act:closeScreen},
+      {t:'BACK TO LOBBY',act:()=>{ closeAll(); mpRequestLobby(); }}
+    ],closeScreen);
+  };
+  const mpOpenResultsSolo=openResults;
+  openResults=function(){ if(mpRacing()){ mpShowPodium(); return; } mpOpenResultsSolo(); };
+  $('mmp').addEventListener('click',e=>{ e.stopPropagation(); mpOpenMenu(); });
+  $('mpcreatebtn').addEventListener('click',()=>{ mpPaintMap(); mpPaintMax(); $('mpnamec').value=mp.name||mpDefaultName(); mpFail('mpcreatestat',''); mpShow('create'); });
+  $('mpjoinbtn').addEventListener('click',()=>{ $('mpnamej').value=mp.name||mpDefaultName(); mpFail('mpjoinstat',''); mpShow('join'); });
+  $('mpbacksolo').addEventListener('click',mpExitSolo);
+  $('mpcreateback').addEventListener('click',()=>{ mp.tok=(mp.tok||0)+1; mpDestroy(); mp.role=''; mp.phase='off'; $('mpdocreate').disabled=false; mpShow('home'); });
+  $('mpjoinback').addEventListener('click',()=>{ mp.tok=(mp.tok||0)+1; mp.dropReason=''; mpDestroy(); mp.role=''; $('mpdojoin').disabled=false; mpShow('home'); });
+  $('mpmapprev').addEventListener('click',()=>{ mp.mapIndex=(mp.mapIndex-1+LEVEL_ORDER.length)%LEVEL_ORDER.length; mpPaintMap(); });
+  $('mpmapnext').addEventListener('click',()=>{ mp.mapIndex=(mp.mapIndex+1)%LEVEL_ORDER.length; mpPaintMap(); });
+  $('mpdocreate').addEventListener('click',mpCreate);
+  $('mpdojoin').addEventListener('click',mpJoin);
+  $('mpstart').addEventListener('click',mpStart);
+  $('mpleave').addEventListener('click',()=>{ if(mpRacing()) mpRequestLobby(); else mpLeaveRoom(); });
+  $('mpodbtn').addEventListener('click',()=>{ if(mp.hostDead||mp.role!=='host'&&!mp.conn) mpExitSolo(); else mpRequestLobby(); });
+  $('mpnamec').addEventListener('change',()=>mpRemember($('mpnamec').value));
+  $('mpnamej').addEventListener('change',()=>mpRemember($('mpnamej').value));
+  $('mpcodein').addEventListener('input',()=>{ const v=$('mpcodein'); const u=v.value.toUpperCase(); if(u!==v.value) v.value=u; });
+  addEventListener('keydown',e=>{
+    if(!$('mp').classList.contains('show')) return;
+    const typing=e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA');
+    if(typing){ if(e.code==='Enter'){ e.preventDefault(); if($('mpcreate').classList.contains('on')) mpCreate(); else if($('mpjoin').classList.contains('on')) mpJoin(); } return; }
+    if(e.code==='Escape'){ e.preventDefault(); if($('mplobby').classList.contains('on')) mpLeaveRoom(); else if($('mphome').classList.contains('on')) mpExitSolo(); else mpShow('home'); }
+  });
+}catch(e){ /* the headless harness has no page; the race hooks stay no-ops */ }

@@ -205,7 +205,7 @@ let terrainGL=null, decorGL=null, waterGL=null, marksGL=null, glowGL=null, colli
 // a level's moving meshes: LV.dynamic() returns {name: Mesh}, uploaded here once per level; LV.drawDynamic(draw,setPos) draws them every frame with draw(name, model matrix, alpha),
 // and setPos(name, Float32Array) may first replace a mesh's vertex positions (same count) (the spinning logos on Data Center's MCP, wrapped round its curve)
 let dynGL={};
-const RACER_COLORS=[[.82,.09,.08],[.15,.38,.88],[.95,.78,.10],[.20,.68,.25],[.62,.25,.78],[.95,.50,.10]];   // player first
+const RACER_COLORS=[[.82,.09,.08],[.15,.38,.88],[.95,.78,.10],[.20,.68,.25],[.62,.25,.78],[.95,.50,.10],[.05,.72,.78],[.93,.28,.52]];   // player first; the last two are extra multiplayer colours (solo still uses the first six)
 const carGLs=RACER_COLORS.map(c=>buildCarMesh(c).upload(gl));
 const wheelGL=buildWheelMesh().upload(gl);
 // dynamic meshes: blob shadow (5x5 grid draped on terrain) and the night headlight cone

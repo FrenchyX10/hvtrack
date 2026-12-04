@@ -342,7 +342,7 @@ const INFO_ICON='<svg class="bico" viewBox="0 0 24 24"><circle cx="12" cy="12" r
 const LOCK_SVG='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 10V7a6 6 0 0 1 12 0v3h2v12H4V10h2zm3 0h6V7a3 3 0 0 0-6 0v3z"/></svg>';
 
 function buildScreens(){
-  setList('intro','ilist',[{t:'NEW GAME',act:()=>showMenu()},{t:'SETTINGS',act:()=>openSettings()},{t:'CREDITS',act:()=>openScreen('credits')}]);
+  setList('intro','ilist',[{t:'NEW GAME',act:()=>showMenu()},{t:'MULTIPLAYER',act:()=>mpOpenMenu()},{t:'SETTINGS',act:()=>openSettings()},{t:'CREDITS',act:()=>openScreen('credits')}]);
   setList('credits','clist',[{t:'BACK',act:closeScreen}],closeScreen);
   $('clines').innerHTML=CREDITS.map(([h,...t])=>'<span class="chead">'+h+'</span><span>'+t.join('<br>')+'</span>').join('');
   $('iver').textContent=$('mver').textContent='VERSION '+GAME_VERSION; $('mver').style.display=VERSION_ON_TRACK_SELECT?'':'none';

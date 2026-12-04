@@ -120,8 +120,9 @@ function render(){
     }
   };
   const blink=((performance.now()/90)|0)%2;
-  if(car.wreckT<=0 && !((car.inv>0||car.fireSafe>0) && blink)) drawCar(car,carGLs[0]);
+  if(car.wreckT<=0 && !((car.inv>0||car.fireSafe>0) && blink)) drawCar(car,(typeof mpLocalMesh==='function')?mpLocalMesh():carGLs[0]);
   AIS.forEach((c,k)=>{ if(c.wreckT<=0&&!(c.fireSafe>0&&blink)&&Math.hypot(c.x-car.x,c.z-car.z)<700) drawCar(c,carGLs[k+1]); });
+  if(typeof mpDrawRemotes==='function') mpDrawRemotes(drawCar);
   if(beamAir){                                                 // off the ground the cone may hang over other cars, so it goes after them
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE); gl.depthMask(false);
     updateHeadlight(beamAir); drawMesh(lightBufs,I,1);

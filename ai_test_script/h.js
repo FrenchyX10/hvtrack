@@ -12,7 +12,7 @@ function stub(){
 }
 function boot(search){
   const html=fs.readFileSync(ROOT+'/index.html','utf8');
-  const srcs=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]);
+  const srcs=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]).filter(s=>s.startsWith('js/'));   // the PeerJS CDN tag is not a local file
   const inline=html.slice(html.lastIndexOf('<script>')+8,html.lastIndexOf('</script>'));
   const doc=stub();
   const g={console,setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,performance:{now:()=>0},requestAnimationFrame(){},cancelAnimationFrame(){},

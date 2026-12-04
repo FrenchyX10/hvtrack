@@ -386,6 +386,75 @@
   @media (min-aspect-ratio:1001/1000) and (max-height:500px),(min-aspect-ratio:1001/1000) and (hover:none) and (max-width:800px){ #dialog.cookie #dcookie{display:none} #dialog.cookie #dlist{margin-top:0} }   /* no room for it */
   @media (min-aspect-ratio:1001/1000) and (max-width:600px){ #stage{display:none} #desc{grid-template-columns:minmax(0,1fr)} #info{grid-column:1} }   /* the smallest phones: the panel is too narrow for the map, and the selected miniature shows it anyway */
 </style>
+<style>
+  /* multiplayer lobby (js/multi.js). The solo track select is unchanged; this button sits on the title row, and the phone layouts move it above RACE. */
+  #mmp{grid-column:2;grid-row:1;justify-self:end;align-self:center;z-index:4;display:flex;align-items:center;justify-content:center;min-height:44px;height:max(44px,calc(var(--u)*36));padding:0 calc(var(--u)*14);box-sizing:border-box;background:#0c1330;border:var(--u2) solid var(--gold);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*14);letter-spacing:var(--u);color:var(--gold);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #mmp:hover,#mmp:focus{background:rgba(255,212,0,.12);outline:var(--u2) solid #fff;outline-offset:var(--u2)}
+  #mmp:active{filter:brightness(.85)}
+  #mmp .short{display:none}
+  body.menu #title{box-sizing:border-box;padding-left:calc(var(--u)*188);padding-right:calc(var(--u)*188)}
+  @media (max-width:720px){ #mmp .long{display:none} #mmp .short{display:inline} }
+  @media (max-aspect-ratio:1/1){
+    body.menu #title{padding-left:0;padding-right:0}
+    body.menu #menu{grid-template-rows:auto auto minmax(0,1fr) auto auto auto}
+    #mmp{grid-column:1/-1;grid-row:5;justify-self:stretch;width:100%;margin:0;height:max(48px,calc(var(--u)*48));font-size:calc(var(--u)*18)}
+    #mmp .long{display:inline} #mmp .short{display:none}
+    body.menu #mrace{grid-row:6}
+  }
+  @media (min-aspect-ratio:1001/1000) and (max-height:500px),(min-aspect-ratio:1001/1000) and (hover:none) and (max-width:800px){
+    body.menu #menu{grid-template-rows:auto minmax(0,1fr) auto}
+    #mmp{grid-column:1/-1;grid-row:3;justify-self:stretch;width:100%;margin:0;height:max(44px,calc(var(--u)*40));font-size:calc(var(--u)*16)}
+    #mmp .long{display:inline} #mmp .short{display:none}
+  }
+  #mp{z-index:35;overflow-y:auto;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + var(--u12)) calc(env(safe-area-inset-right) + var(--u12)) calc(env(safe-area-inset-bottom) + var(--u12)) calc(env(safe-area-inset-left) + var(--u12));touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #mp .goldh{font-size:calc(var(--u)*48);margin-bottom:var(--u8)}
+  .mppane{display:none;width:min(92vw,calc(var(--u)*460));flex-direction:column;gap:calc(var(--u)*12);align-items:stretch}
+  .mppane.on{display:flex}
+  #mp button.popt,#mp .mpstep,#mp .mpmax{appearance:none;-webkit-appearance:none}
+  #mp button.popt{width:100%;min-height:48px;box-sizing:border-box;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*21);letter-spacing:var(--u2)}
+  .mpnote{margin:0;text-align:center;font-size:calc(var(--u)*12);font-weight:700;color:var(--dim)}
+  .mpfield{display:flex;flex-direction:column;gap:var(--u4);text-align:left}
+  .mpfield span{font-size:calc(var(--u)*12);font-weight:700;letter-spacing:var(--u);color:var(--dim)}
+  .mpin{width:100%;box-sizing:border-box;min-height:48px;padding:8px 12px;background:#0c1330;color:#fff;border:var(--u2) solid #3a4a7c;font-family:var(--body);font-weight:700;font-size:18px;text-align:center;letter-spacing:.5px;border-radius:0}
+  .mpin:focus{border-color:var(--gold);outline:3px solid #fff;outline-offset:2px}
+  .mprow{display:flex;align-items:stretch;gap:var(--u8)}
+  .mpstep{flex:0 0 56px;min-height:56px;background:#0c1330;border:var(--u2) solid #3a4a7c;color:var(--ink);font-family:var(--display);font-size:32px;cursor:pointer;touch-action:manipulation}
+  .mpstep:active,.mpmax:active{border-color:var(--gold);color:var(--gold)}
+  .mpmap{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:var(--u6);background:var(--panel);border:var(--u2) solid var(--line);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*20);letter-spacing:var(--u);line-height:1.15}
+  .mpmaxes{display:flex;gap:var(--u6)}
+  .mpmax{flex:1;min-height:48px;background:#0c1330;border:var(--u2) solid #3a4a7c;color:#c4cde6;font-family:var(--display);font-size:calc(var(--u)*18);cursor:pointer;touch-action:manipulation}
+  .mpmax.on{border-color:var(--gold);color:var(--gold);background:rgba(255,212,0,.12)}
+  .mpstat{min-height:calc(var(--u)*18);font-size:calc(var(--u)*13);font-weight:700;color:#ffb040;text-align:center}
+  .mpcode{font-family:var(--display);font-weight:400;font-size:clamp(28px,calc(var(--u)*40),52px);letter-spacing:var(--u2);text-align:center;user-select:all;-webkit-user-select:all;background:var(--goldtxt);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(var(--u2) var(--u2) 0 #a00)}
+  .mpmeta{text-align:center;font-size:calc(var(--u)*14);font-weight:700;letter-spacing:var(--u);color:var(--ink)}
+  .mpmeta b{color:var(--gold);font-weight:700}
+  #mpplist{display:flex;flex-direction:column;gap:var(--u6);max-height:38vh;overflow-y:auto}
+  .mppl{display:flex;align-items:center;gap:var(--u8);min-height:44px;padding:0 var(--u10);background:#0c1330;border:var(--u2) solid #3a4a7c;font-weight:700}
+  .mppl i{flex:none;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px #000}
+  .mppl .you{margin-left:auto;color:var(--dim);font-size:calc(var(--u)*11);letter-spacing:var(--u)}
+  #mpwait{text-align:center;font-size:calc(var(--u)*16);font-weight:700;color:var(--dim)}
+  #mpstand{display:none;position:fixed;left:var(--hm);top:calc(var(--hm) + var(--mm) + 48px);z-index:6;pointer-events:none;font-family:var(--body);font-weight:700;font-size:max(12px,calc(var(--hu)*15));line-height:1.35;text-shadow:var(--hud-text)}
+  html.mprace #mpstand{display:block}
+  #mpstand div{display:flex;align-items:center;gap:6px;white-space:nowrap}
+  #mpstand i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px #000;flex:none}
+  #mpstand .me{color:#ffd400}
+  #mptags{display:none;position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:6}
+  html.mprace #mptags{display:block}
+  .mptag{position:absolute;transform:translate(-50%,-120%);font-family:var(--body);font-weight:700;color:#fff;text-shadow:var(--hud-text);white-space:nowrap;display:flex;align-items:center;gap:4px}
+  .mptag i{width:.65em;height:.65em;border-radius:50%;box-shadow:0 0 0 1px #000}
+  .mptag .nitro{color:#ff8c00}
+  #mpbanner{display:none;position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);z-index:8;max-width:90vw;padding:6px 12px;background:rgba(7,12,30,.9);border:2px solid #ffb040;color:#ffb040;font-family:var(--body);font-weight:700;font-size:15px;text-align:center;pointer-events:none}
+  #mpbanner.on{display:block}
+  #mppod{z-index:16}
+  #mppod .box{width:min(92vw,calc(var(--u)*480));max-height:min(92vh,100%);overflow-y:auto}
+  #mppod h2{font-size:calc(var(--u)*40)}
+  #mprows{display:flex;flex-direction:column;gap:var(--u6);text-align:left}
+  .mpod{display:flex;align-items:center;gap:var(--u8);min-height:44px;padding:var(--u6) var(--u10);background:#0c1330;border:var(--u2) solid #3a4a7c;font-weight:700}
+  .mpod b{flex:0 0 3.2em;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*18)}
+  .mpod.p1 b{color:#ffd400} .mpod.p2 b{color:#dfe6ef} .mpod.p3 b{color:#d6894a}
+  .mpod .tm{margin-left:auto;color:var(--dim);font-size:calc(var(--u)*13)}
+  #mpodbtn{min-height:52px;margin-top:var(--u8)}
+</style>
 </head>
 <body>
 <div id="intro" class="scrn">
@@ -396,6 +465,7 @@
 </div>
 <div id="menu">
   <h1 id="title">CLANKER RACING</h1>
+  <button type="button" id="mmp"><span class="long">MULTIPLAYER</span><span class="short">MULTI</span></button>
   <div id="mback" class="mbtn" role="button">&larr; BACK</div>
   <div id="msettings" class="mbtn" role="button">SETTINGS</div>
   <div id="rdiff" role="group" aria-label="Difficulty">
@@ -421,6 +491,45 @@
 <div id="credits" class="scrn" role="dialog" aria-label="Credits"><h2 id="ctit" class="goldh">CREDITS</h2><div id="clines"></div><div id="clist" class="olist"></div><div id="chint" class="uhint"></div></div>
 <div id="controls" class="scrn" role="dialog" aria-label="Controls"><h2 id="ktit" class="goldh">CONTROLS</h2><div id="ktable"></div><div id="kbtns"><div id="kreset" class="popt" role="button">RESET TO DEFAULTS</div><div id="kback" class="popt" role="button">BACK</div></div><div id="knote" aria-live="polite"></div><div id="khint" class="uhint"></div></div>
 <div id="dialog" class="dimmed" role="alertdialog" aria-modal="true"><div class="box"><h2 id="dtitle" class="goldh" style="font-size:calc(var(--u)*30)"></h2><canvas id="dcookie" width="32" height="32"></canvas><p id="dtext" style="margin:0 0 var(--u8)"></p><div id="dlist" class="olist"></div></div></div>
+<div id="mp" class="scrn" role="dialog" aria-modal="true" aria-label="Multiplayer">
+  <h2 id="mptit" class="goldh">MULTIPLAYER</h2>
+  <div id="mphome" class="mppane on">
+    <button type="button" class="popt" id="mpcreatebtn">CREATE RACE</button>
+    <button type="button" class="popt" id="mpjoinbtn">JOIN RACE</button>
+    <button type="button" class="popt" id="mpbacksolo">BACK TO SOLO</button>
+  </div>
+  <div id="mpcreate" class="mppane">
+    <label class="mpfield"><span>PLAYER NAME</span><input id="mpnamec" class="mpin" maxlength="16" autocomplete="nickname" autocapitalize="words" enterkeyhint="done"></label>
+    <div class="mpfield"><span>MAP</span>
+      <div class="mprow"><button type="button" class="mpstep" id="mpmapprev" aria-label="Previous map">&#8249;</button><div id="mpmapname" class="mpmap"></div><button type="button" class="mpstep" id="mpmapnext" aria-label="Next map">&#8250;</button></div>
+      <p class="mpnote">Every track is open here.</p>
+    </div>
+    <div class="mpfield"><span>MAX PLAYERS</span><div class="mpmaxes" id="mpmaxes"></div></div>
+    <button type="button" class="popt" id="mpdocreate">CREATE ROOM</button>
+    <button type="button" class="popt" id="mpcreateback">BACK</button>
+    <div id="mpcreatestat" class="mpstat" aria-live="polite"></div>
+  </div>
+  <div id="mpjoin" class="mppane">
+    <label class="mpfield"><span>PLAYER NAME</span><input id="mpnamej" class="mpin" maxlength="16" autocomplete="nickname" autocapitalize="words" enterkeyhint="next"></label>
+    <label class="mpfield"><span>ROOM CODE</span><input id="mpcodein" class="mpin" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="CLANK-4821"></label>
+    <button type="button" class="popt" id="mpdojoin">JOIN</button>
+    <button type="button" class="popt" id="mpjoinback">BACK</button>
+    <div id="mpjoinstat" class="mpstat" aria-live="polite"></div>
+  </div>
+  <div id="mplobby" class="mppane">
+    <div id="mpcode" class="mpcode"></div>
+    <div id="mpmeta" class="mpmeta"></div>
+    <div id="mpplist" aria-live="polite"></div>
+    <div id="mpwait">Waiting for host...</div>
+    <button type="button" class="popt" id="mpstart">START RACE</button>
+    <button type="button" class="popt" id="mpleave">LEAVE ROOM</button>
+    <div id="mplobbystat" class="mpstat" aria-live="polite"></div>
+  </div>
+</div>
+<div id="mppod" class="dimmed" role="dialog" aria-modal="true" aria-label="Multiplayer podium"><div class="box"><h2 class="goldh">PODIUM</h2><div id="mprows"></div><button type="button" class="popt" id="mpodbtn">BACK TO LOBBY</button></div></div>
+<div id="mpstand"></div>
+<div id="mptags"></div>
+<div id="mpbanner"></div>
 <canvas id="gl"></canvas>
 <canvas id="mini" width="190" height="190"></canvas>
 <div class="hud" id="tl"></div>
@@ -492,6 +601,8 @@
 <script src="js/cookie.js"></script>
 <script src="js/flags.js"></script>
 <script src="js/menu.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="js/multi.js"></script>
 <script>
 'use strict';
 // Core gameplay: car physics, race rules, AI opponents, camera, event handling and the main loop.
@@ -790,7 +901,7 @@ function checkGates(){
 
 function updateRace(dt){
   race.popT=Math.max(0,race.popT-dt); race.missCool=Math.max(0,race.missCool-dt);
-  if(race.state==='countdown'){ race.countdown-=dt;
+  if(race.state==='countdown'){ if(typeof mp!=='undefined'&&mp.goAt) race.countdown=(mp.goAt-Date.now())/1000; else race.countdown-=dt;
     if(!race.goSaid&&race.countdown<=0.2){ race.goSaid=true; car.events.push({t:'go'}); }                   // the moment updateHud puts up the start word
     if(race.countdown<=0){ race.state='race'; race.t=0; for(const g of GATES) g.prevA=(car.x-g.x)*g.tx+(car.z-g.z)*g.tz; } return; }
   if(race.state!=='race') return;
@@ -829,7 +940,7 @@ function placeRacer(c,idx,lat){
 // starting grid behind the line (the player sits at row 1, middle); base = the track index of the player's row + 14
 function spawnAI(base){
   AIS.length=0;
-  if(DIFF.explore||!OPPONENTS) return;
+  if(DIFF.explore||!OPPONENTS||(typeof mpRacing==='function'&&mpRacing())) return;   // a multiplayer room races people, not the solo opponents
   const slots=[[-14,8],[-14,-8],[-20,8],[-20,-8],[-26,0]];
   AI_DEFS.forEach((d,k)=>{
     const c=makeRacer(); c.def=d; placeRacer(c,base+slots[k][0],slots[k][1]);
@@ -1030,7 +1141,7 @@ function handleEvents(){
     else if(e.t==='cp') beep(880,0.1)
     else if(e.t==='missed') beep(140,0.35,'sawtooth')
     else if(e.t==='lap'){ beep(660,0.1); beep(990,0.16,'square',0.12); }
-    else if(e.t==='finish'){ beep(660,0.1); beep(880,0.1,'square',0.12); beep(1320,0.3,'square',0.24); race.earned=AI_DRIVE||!OPPONENTS||curLevel!==LEVEL_ORDER[sel]?null:recordFinish(LEVEL_ORDER[sel],race.place); race.resT=RESULTS_DELAY; }
+    else if(e.t==='finish'){ beep(660,0.1); beep(880,0.1,'square',0.12); beep(1320,0.3,'square',0.24); race.earned=AI_DRIVE||!OPPONENTS||curLevel!==LEVEL_ORDER[sel]||(typeof mpRacing==='function'&&mpRacing())?null:recordFinish(LEVEL_ORDER[sel],race.place); race.resT=RESULTS_DELAY; }
   }
   car.events.length=0;
 }
@@ -1053,7 +1164,9 @@ function frame(now){
   handleEvents(); if(!HOLD) updateParts(dt);
   if(race.resT>0&&(race.resT-=dt)<=0&&!HOLD) openResults();
   const spd=Math.hypot(car.vx,car.vz);
+  if(typeof mpTick==='function') mpTick(dt);
   updateCamera(dt,spd); render(); updateHud(spd);
+  if(typeof mpPresent==='function') mpPresent();
   if(AC&&osc){ osc.frequency.value=38+spd*2.4+(ctl.thr?10:0); gainN.gain.value=muted?0:0.05+(ctl.thr?0.04:0); }
   requestAnimationFrame(frame);
 }
