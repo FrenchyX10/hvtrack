@@ -481,7 +481,7 @@ function mpPresent(){
       const p=mpProject(s.x,s.y+2.8,s.z); if(!p||p.x<-40||p.y<-40||p.x>innerWidth+40||p.y>innerHeight+40) continue;
       const dist=Math.hypot(s.x-cam.pos[0],s.z-cam.pos[2]); if(dist>420) continue;
       const fs=clamp(20-dist*0.03,11,18);
-      html+='<div class="mptag" style="left:'+p.x+'px;top:'+p.y+'px;font-size:'+fs+'px"><i style="background:'+mpHex(r.slot)+'"></i>'+mpEsc(r.name)+(r.nitro?'<span class="nitro"> NITRO</span>':'')+'</div>';
+      html+='<div class="mptag" style="left:'+p.x+'px;top:'+p.y+'px;font-size:'+fs+'px"><i style="background:'+mpHex(r.slot)+'"></i>'+mpEsc(r.name)+(r.nitro?'<span class="nitro"> Nitro</span>':'')+'</div>';
     }
     tags.innerHTML=html;
     if($('mppod').classList.contains('show')) mpPaintPodium();

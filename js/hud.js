@@ -6,16 +6,16 @@ const elTL=$('tl'), elTR=$('tr'), elMsg=$('msg'), elSub=$('sub'), elNitro=$('nit
 // controls help at the lower left: a running line. Rebuilt whenever the bindings change.
 function controlsHelp(){
   const pair=(a,b)=>keyName(binds[a].find(Boolean))+'/'+keyName(binds[b].find(Boolean));
-  if(padActive) return [['STICK','steer'],['RT/LT','drive'],['A','nitrous'],['B','brake'],['Y','back on track'],['START','pause']];
-  const rows=[[pair('accel','reverse')+' '+pair('left','right'),'drive'],[keyName(binds.nitro.find(Boolean)),'nitrous'],[keyName(binds.brake.find(Boolean)),'brake'],[keyName(binds.respawn.find(Boolean)),'back on track'],[keyName(binds.pause.find(Boolean)),'pause']];
-  if(SAVE.mouseRace) rows[0]=['MOUSE','steer, buttons drive, wheel click nitrous'];
+  if(padActive) return [['STICK','steer'],['RT/LT','drive'],['A','nitro'],['B','brake'],['Y','back on track'],['START','pause']];
+  const rows=[[pair('accel','reverse')+' '+pair('left','right'),'drive'],[keyName(binds.nitro.find(Boolean)),'nitro'],[keyName(binds.brake.find(Boolean)),'brake'],[keyName(binds.respawn.find(Boolean)),'back on track'],[keyName(binds.pause.find(Boolean)),'pause']];
+  if(SAVE.mouseRace) rows[0]=['MOUSE','steer, buttons drive, wheel click nitro'];
   return rows.map(r=>[r[0].toUpperCase(),r[1]]);
 }
 function refreshControlsHelp(){
   $('bl').classList.toggle('vert',CONTROLS_VERTICAL);   // CONTROLS_VERTICAL: one control per line (CSS in index.html)
   $('bl').innerHTML=controlsHelp().map(r=>'<span class="ctl">'+r[0]+' &nbsp;'+r[1]+'</span>').join(' ');
   // SIMPLIFY_INGAME_UI: in place of the controls help, nitrous and pause under the bars; the pause menu lists the rest (CSS in index.html)
-  $('ctlPrompt').innerHTML='<div>'+promptKey('nitro').toUpperCase()+' &nbsp;nitrous</div><div>'+promptKey('pause').toUpperCase()+' &nbsp;pause &amp; controls</div>';
+  $('ctlPrompt').innerHTML='<div>'+promptKey('nitro').toUpperCase()+' &nbsp;nitro</div><div>'+promptKey('pause').toUpperCase()+' &nbsp;pause &amp; controls</div>';
   refreshPauseControls();
 }
 // what drives an action in mouse racing, where the mouse does it (the rest stay on the keys)
@@ -32,7 +32,7 @@ const promptKey=a=>actionKeys(a)[0]||'-';      // the first of them (the primary
 function refreshPauseControls(){
   const cap=k=>'<kbd>'+k+'</kbd>', caps=ks=>ks.length?ks.map(cap).join(''):'<kbd class="none">-</kbd>';
   const drive=[...new Set(['accel','reverse','left','right'].map(promptKey))];      // (Set: the pad's Stick and the mouse steer both ways)
-  const row=(n,a)=>[n,caps(actionKeys(a))], nitro=row('Nitrous','nitro'), brake=row('Brake','brake');
+  const row=(n,a)=>[n,caps(actionKeys(a))], nitro=row('Nitro','nitro'), brake=row('Brake','brake');
   const rows=[['Drive',caps(drive)],...(simpleUI()?[nitro,brake]:[brake,nitro]),row('Back on track','respawn'),row('Pause','pause')];
   $('pctl').innerHTML='<span class="pch">CONTROLS</span>'+rows.map(([n,k])=>'<span class="pcn">'+n+'</span><span class="pck">'+k+'</span>').join('');
 }

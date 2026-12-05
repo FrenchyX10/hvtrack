@@ -75,9 +75,9 @@ function litterVehicle(m,rnd,i,kind,lat,skew){
   const sc=kind==='semi'?.5:0; for(let a=-hl+1.2;a<=hl-1.1;a+=2.4) colliders.push([x+fx*(a+sc),z+fz*(a+sc),LITTER_W[kind]]); }
 
 LEVELS.miami={
-  id:'miami', seed:97, name:'COCONUT BEACH', sub:'When in doubt, use nitrous!',
+  id:'miami', seed:97, name:'COCONUT BEACH', sub:'When in doubt, use Nitro!',
   loc:'Miami, Florida', flag:'us',
-  blurb:'A scenic drive on a lovely beach by the ocean, somewhat ruined by the need to dodge other vehicles and *out run* your rivals. When in doubt—use nitrous!',
+  blurb:'A scenic drive on a lovely beach by the ocean, somewhat ruined by the need to dodge other vehicles and *out run* your rivals. When in doubt—use Nitro!',
   sea:0, seaCol:[.10,.46,.80],
   theme:{
     skyTop:[0.22,0.30,0.74], skyHor:[1.0,0.66,0.52], fog:[0.99,0.72,0.62], fogN:150, fogF:780,

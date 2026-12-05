@@ -3,7 +3,7 @@
 // A binding is a KeyboardEvent code or 'Mouse0'..'Mouse4'. Each action has BIND_SLOTS slots (DEFAULT_BINDS in config.js); the gamepad is a fixed extra source.
 const keys={};
 const binds={};
-const ACTIONS=[['accel','Accelerate'],['reverse','Reverse'],['left','Steer left'],['right','Steer right'],['brake','Brake'],['nitro','Nitrous'],['respawn','Back on track'],['pause','Pause'],
+const ACTIONS=[['accel','Accelerate'],['reverse','Reverse'],['left','Steer left'],['right','Steer right'],['brake','Brake'],['nitro','Nitro'],['respawn','Back on track'],['pause','Pause'],
   ['confirm','Confirm'],['cancel','Cancel']];
 const UI_ACTIONS=['confirm','cancel'];                // menu actions: a key may be used here and for driving at once. Keys only, because mouse clicks already work the menus.
 const PAD_LABEL={accel:'RT',reverse:'LT',left:'Stick',right:'Stick',brake:'B',nitro:'A',respawn:'Y',pause:'Start',confirm:'A',cancel:'B'};
