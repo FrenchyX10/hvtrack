@@ -28,7 +28,7 @@ const UNDERWATER_TINT = 0.65;               // the tint of the part of the scree
 const INFINITE_NITRO = false;               // dev setting: nitro never drains (and never locks)
 const NITRO_LOCKOUT = false;                // dev setting: nitro needs to be restored entirely to be used again
 const NITRO_WAIT = 6;                       // seconds after the last use before the tank starts refilling
-const NITRO_DRAIN = 0.6;                    // tank fraction used per second of boost
+const NITRO_DRAIN = 1/3;                    // tank fraction used per second of boost (a full tank lasts 3 seconds)
 const NITRO_REFILL = 0.1;                   // tank fraction refilled per second
 const PREVENT_FINAL_BOOST = true;           // opponents start no nitro burst on the final lap once past checkpoint 6, in races of more than 1 lap (a burst already going carries on)
 
