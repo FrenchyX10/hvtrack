@@ -73,10 +73,11 @@
   /* every track in miniature, 6 columns x 4 rows: the grid and the panel fill the same row (360 --u tall), so the cells are 70 x about 86; a click selects that track, a click on the selected one starts the race.
      --rows (menu.js) is the number of rows of tracks; --cellh is a quarter of the visible height */
   #trackcol{--spec:calc(var(--u)*78);grid-column:1;grid-row:3;min-height:0;display:flex;flex-direction:column;gap:var(--u4)}
-  #special{flex:none;display:flex;flex-direction:column;gap:var(--u2);min-height:0}
+  #special{flex:none;flex-shrink:0;display:flex;flex-direction:column;gap:var(--u2);min-height:calc(var(--u)*80)}
   .sechead{font-family:var(--display);font-weight:400;font-size:calc(var(--u)*12);letter-spacing:var(--u);line-height:1.1;color:var(--gold)}
-  #sgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--u6);height:calc(var(--u)*58)}
-  #sgrid .thumb{min-height:0}
+  /* an explicit row, not an auto one: the map canvas is taken out of flow, and an auto row collapses to nothing in some browsers, leaving only the heading */
+  #sgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:calc(var(--u)*64);gap:var(--u6)}
+  #sgrid .thumb{height:100%;min-height:calc(var(--u)*64)}
   #special.away .thumb.sel{box-shadow:none;border-color:#a8963c}
   #grid{--ggap:var(--u6);--cellh:calc((100% - var(--ggap)*3)/4);flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(var(--rows,4),var(--cellh));gap:var(--ggap)}
   /* more than 4 rows (.many, menu.js): the grid scrolls a row at a time. The cells get shorter (the map keeps its size where it is limited by the width, only the blurred fill shrinks), so the next row shows, cut and fading out (--peek rows, including its gap):

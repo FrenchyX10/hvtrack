@@ -8,7 +8,7 @@
 // The page markup and CSS are in index.html, the saved game and the unlock rule in save.js.
 const elLoading=$('loading'), elStage=$('stage');
 if(!MOBILE_MENU){ $('mobileCss').remove(); document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1'; }
-let sel=0, spec=-1;                                 // spec: index into SPECIAL_ORDER, or -1 while a campaign track is selected
+let sel=0, spec=SPECIAL_ORDER.length?0:-1;        // spec: index into SPECIAL_ORDER, or -1 while a campaign track is selected. Grand Prix starts selected.
 // ---------- difficulty (the settings themselves are in config.js) ----------
 // Chosen on the bar above the miniatures and kept in the saved game. ?diff=exploration|easy|medium|hard picks one for testing (not remembered).
 const DIFF_PARAM=(/[?&]diff=(\w+)/.exec(location.search)||[])[1];
