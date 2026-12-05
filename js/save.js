@@ -47,7 +47,7 @@ function deleteSave(){
 
 // ---------- level progression ----------
 // LEVEL_TABLE (level_registry.js) says how many cleared tracks open each level.
-const beatenCount=()=>Object.keys(SAVE.beaten).length;
+const beatenCount=()=>LEVEL_ORDER.filter(l=>SAVE.beaten[l]!==undefined).length;
 const allBeaten=()=>LEVEL_ORDER.every(l=>SAVE.beaten[l]!==undefined);
 const tracksNeeded=i=>LEVEL_TABLE[i][1];
 const isLocked=i=>!SAVE.unlockAll&&beatenCount()<tracksNeeded(i);

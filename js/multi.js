@@ -30,7 +30,8 @@ function mpDefaultName(){
 }
 function mpRemember(n){ mp.name=mpClean(n); try{ sessionStorage.setItem('cr-mp-name',mp.name); }catch(e){} }
 function mpHex(slot){ return MP_HEX[(slot||0)%MP_HEX.length]; }
-function mpMapId(){ return LEVEL_ORDER[mp.mapIndex]||LEVEL_ORDER[0]; }
+function mpMaps(){ return SPECIAL_ORDER.concat(LEVEL_ORDER); }
+function mpMapId(){ const maps=mpMaps(); return maps[mp.mapIndex]||maps[0]; }
 function mpNormCode(s){
   s=String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(/^\d{4}$/.test(s)) s='CLANK'+s;
@@ -51,7 +52,7 @@ function mpShow(view){
   $('mptit').textContent=view==='lobby'?'LOBBY':view==='create'?'CREATE RACE':view==='join'?'JOIN RACE':'MULTIPLAYER';
 }
 function mpOpenMenu(){
-  mp.mapIndex=Math.max(0,Math.min(sel|0,LEVEL_ORDER.length-1));
+  mp.mapIndex=0;
   mp.name=mpDefaultName();
   $('mpnamec').value=mp.name; $('mpnamej').value=mp.name;
   mpPaintMap(); mpPaintMax();
@@ -97,7 +98,7 @@ function mpTakeSlot(){
 }
 function mpApplyRoster(list,mapId){
   if(Array.isArray(list)) mp.roster=list.map(p=>({id:p.id,name:mpClean(p.name),slot:p.slot|0,host:!!p.host}));
-  if(mapId&&LEVELS[mapId]){ const i=LEVEL_ORDER.indexOf(mapId); if(i>=0) mp.mapIndex=i; }
+  if(mapId&&LEVELS[mapId]){ const i=mpMaps().indexOf(mapId); if(i>=0) mp.mapIndex=i; }
   mpPaintLobby();
 }
 function mpPaintLobby(){
@@ -664,8 +665,8 @@ try{
   $('mpbacksolo').addEventListener('click',mpExitSolo);
   $('mpcreateback').addEventListener('click',()=>{ mp.tok=(mp.tok||0)+1; mpDestroy(); mp.role=''; mp.phase='off'; $('mpdocreate').disabled=false; mpShow('home'); });
   $('mpjoinback').addEventListener('click',()=>{ mp.tok=(mp.tok||0)+1; mp.dropReason=''; mpDestroy(); mp.role=''; $('mpdojoin').disabled=false; mpShow('home'); });
-  $('mpmapprev').addEventListener('click',()=>{ mp.mapIndex=(mp.mapIndex-1+LEVEL_ORDER.length)%LEVEL_ORDER.length; mpPaintMap(); });
-  $('mpmapnext').addEventListener('click',()=>{ mp.mapIndex=(mp.mapIndex+1)%LEVEL_ORDER.length; mpPaintMap(); });
+  $('mpmapprev').addEventListener('click',()=>{ const n=mpMaps().length; mp.mapIndex=(mp.mapIndex-1+n)%n; mpPaintMap(); });
+  $('mpmapnext').addEventListener('click',()=>{ const n=mpMaps().length; mp.mapIndex=(mp.mapIndex+1)%n; mpPaintMap(); });
   $('mpdocreate').addEventListener('click',mpCreate);
   $('mpdojoin').addEventListener('click',mpJoin);
   $('mpstart').addEventListener('click',mpStart);

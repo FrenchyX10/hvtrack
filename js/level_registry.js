@@ -35,3 +35,9 @@ const LEVEL_TABLE=[
   // ['monsoon',0], // unused, but keep it commented out!
 ];
 const LEVEL_ORDER=LEVEL_TABLE.map(l=>l[0]);
+
+// Maps that sit in their own menu section and are open from the start. They are not part of the campaign unlocks.
+const SPECIAL_TABLE=[
+  ['grandprix',0],
+];
+const SPECIAL_ORDER=SPECIAL_TABLE.map(l=>l[0]);

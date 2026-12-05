@@ -8,7 +8,7 @@
 // The page markup and CSS are in index.html, the saved game and the unlock rule in save.js.
 const elLoading=$('loading'), elStage=$('stage');
 if(!MOBILE_MENU){ $('mobileCss').remove(); document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1'; }
-let sel=0;
+let sel=0, spec=-1;                                 // spec: index into SPECIAL_ORDER, or -1 while a campaign track is selected
 // ---------- difficulty (the settings themselves are in config.js) ----------
 // Chosen on the bar above the miniatures and kept in the saved game. ?diff=exploration|easy|medium|hard picks one for testing (not remembered).
 const DIFF_PARAM=(/[?&]diff=(\w+)/.exec(location.search)||[])[1];
@@ -31,16 +31,15 @@ const REDUCED=!MENU_ANIM||PREFERS_REDUCED;            // no movement at all in t
 const SWIPE_MIN=40;                                   // px a finger must travel over the preview to change the track
 const GRID_COLS=6, GRID_ROWS=4, GRID_PEEK=.4;         // the miniatures: 6 columns, 4 rows in view; with more rows than that, this much of a row (under .5) shows beyond them (see #grid in index.html)
 const gridRows=Math.ceil(LEVEL_ORDER.length/GRID_COLS), gridOver=Math.max(0,gridRows-GRID_ROWS);      // rows of tracks, and how many of them do not fit
-const slides=[], statsOf=[];                          // per level: the big preview (built the first time it is shown) and the numbers under the description
-let shown=-1;                                         // the level whose slide is on screen
+const slides=[], statsOf=[], idSlides={};             // per level: the big preview (built the first time it is shown) and the numbers under the description
+let shown=null, shownSlide=null;                      // the level id whose slide is on screen
 
 // ---------- slides ----------
 // Only the cheap part of a level is built for the preview (track, gates, rivers/bridges, not the terrain). The big previews are made on demand,
 // because every one is a large canvas; the small ones in the grid are all made when the menu is built.
 const levelStats=()=>[[(TL/1000).toFixed(1)+' KM','<i class="ln"></i>LENGTH'],[BRIDGES.length,'<i class="br"></i>BRIDGES'],[NG,'<i class="cp"></i>CHECKPOINTS'],[JUMPS.length,'<i></i>JUMPS']];
-function ensureSlide(i){
-  if(slides[i]) return slides[i];
-  const id=LEVEL_ORDER[i];
+function ensureById(id){
+  if(idSlides[id]) return idSlides[id];
   buildLevelFeatures(id);
   const px=Math.round(clamp(innerHeight*.35*(devicePixelRatio||1),300,900));      // (the map is a square of about half the window height)
   const cv=document.createElement('canvas'), m=renderMinimap(cv,MENU_L,px);
@@ -50,17 +49,21 @@ function ensureSlide(i){
   for(let k=0;k<NG;k++){ const q=GATES[k], gx=m.X(q.x), gz=m.Z(q.z), dx=q.tz*hw, dz=-q.tx*hw;
     g.strokeStyle='#000'; g.lineWidth=5; g.beginPath(); g.moveTo(gx-dx,gz-dz); g.lineTo(gx+dx,gz+dz); g.stroke();
     g.strokeStyle='#9fc0ff'; g.lineWidth=3; g.stroke(); }
-  statsOf[i]=levelStats();
   const bk=document.createElement('canvas'); bk.width=bk.height=48; bk.className='sback';   // a tiny copy of the map, blurred by CSS, fills the sides of the stage
   const bg=bk.getContext('2d'); bg.fillStyle='#04070f'; bg.fillRect(0,0,48,48); bg.drawImage(cv,0,0,48,48);
   const el=document.createElement('div'); el.className='slide';
   const box=document.createElement('div'); box.className='mapbox'; box.appendChild(cv);
   el.appendChild(bk); el.appendChild(box); $('slides').appendChild(el);
-  return slides[i]={el,t:0};
+  return idSlides[id]={el,t:0,stats:levelStats()};
+}
+function ensureSlide(i){
+  const s=ensureById(LEVEL_ORDER[i]);
+  slides[i]=s; statsOf[i]=s.stats;
+  return s;
 }
 // bring slide `to` on and the slide of level `from` off; dir=+1: the new track comes in from the right, -1: from the left, 0: no movement
-function swapSlide(from,to,dir){
-  const a=slides[from], b=to.el;
+function swapSlide(prev,to,dir){
+  const a=prev, b=to.el;
   if(REDUCED){                                        // instant: no transition at all
     for(const x of [a,to]) if(x){ clearTimeout(x.t); x.el.style.transition='none'; x.el.style.transform=''; x.el.classList.remove('out'); }
     if(a&&a!==to) a.el.classList.remove('cur');
@@ -94,8 +97,17 @@ function buildMenu(){
     const b=document.createElement('div'); b.className='thumb'; b.title=LEVELS[id].name; b.setAttribute('role','button'); b.setAttribute('aria-label',LEVELS[id].name);
     b.appendChild(bk); b.appendChild(cv);
     b.insertAdjacentHTML('beforeend',STAR_SVG+'<div class="tlock">'+LOCK_SVG+'<span>'+tracksNeeded(i)+'</span></div>');
-    b.addEventListener('click',()=>{ const again=i===sel&&zone==='grid'&&!isTouch(); setZone('grid'); if(again) startSel(); else goTrack(i,i>sel?1:-1); });      // a click selects the track; a click on the selected one starts the race (not a tap: fingers double-tap by accident, and RACE is right there)
+    b.addEventListener('click',()=>{ const again=spec<0&&i===sel&&zone==='grid'&&!isTouch(); spec=-1; setZone('grid'); if(again) startSel(); else if(i!==sel) goTrack(i,i>sel?1:-1); else refreshMenu(); });      // a click selects the track; a click on the selected one starts the race (not a tap: fingers double-tap by accident, and RACE is right there)
     grid.appendChild(b);
+  });
+  SPECIAL_ORDER.forEach((id,i)=>{
+    buildLevelFeatures(id);
+    const cv=document.createElement('canvas'); renderMinimap(cv,THUMB_L,res); cv.className='tmap';
+    const bk=document.createElement('canvas'); bk.width=bk.height=24; bk.className='tback'; bk.getContext('2d').drawImage(cv,0,0,24,24);
+    const b=document.createElement('div'); b.className='thumb'; b.title=LEVELS[id].name; b.setAttribute('role','button'); b.setAttribute('aria-label',LEVELS[id].name);
+    b.appendChild(bk); b.appendChild(cv); b.insertAdjacentHTML('beforeend',STAR_SVG);
+    b.addEventListener('click',()=>{ const again=spec===i&&zone==='special'&&!isTouch(); spec=i; setZone('special'); if(again) startSel(); else refreshMenu(1); });
+    $('sgrid').appendChild(b);
   });
   $('dprev').addEventListener('click',()=>stepDifficulty(-1)); $('dnext').addEventListener('click',()=>stepDifficulty(1));
   $('mback').addEventListener('click',leftButton); $('msettings').addEventListener('click',rightButton); $('mrace').addEventListener('click',startSel);
@@ -105,12 +117,13 @@ function buildMenu(){
   $('slock').innerHTML=LOCK_SVG+'<span id="slockn"></span>';
   elStage.addEventListener('click',()=>{ if(!isTouch()) startSel(); });      // a click on the preview starts the race (not a tap: a finger on the preview is swiping, and RACE is right there)
   // mouse wheel / trackpad over the preview browses the tracks too
-  wheelSteps(elStage,d=>goTrack(sel+d,d));
+  const browse=d=>{ if(spec>=0){ const j=clamp(spec+d,0,SPECIAL_ORDER.length-1); if(j!==spec){ spec=j; refreshMenu(d); } return; } goTrack(sel+d,d); };
+  wheelSteps(elStage,browse);
   // a swipe over the preview does the same on a touch screen
   let swipeX=null, swipeY=0;
   if(MOBILE_MENU) elStage.addEventListener('touchstart',e=>{ swipeX=e.touches.length===1?e.touches[0].clientX:null; swipeY=e.touches[0].clientY; },{passive:true});
   if(MOBILE_MENU) elStage.addEventListener('touchend',e=>{ if(swipeX===null) return; const t=e.changedTouches[0], dx=t.clientX-swipeX, dy=t.clientY-swipeY; swipeX=null;
-    if(Math.abs(dx)>=SWIPE_MIN&&Math.abs(dx)>Math.abs(dy)*1.5) goTrack(sel+(dx<0?1:-1),dx<0?1:-1); },{passive:true});
+    if(Math.abs(dx)>=SWIPE_MIN&&Math.abs(dx)>Math.abs(dy)*1.5) browse(dx<0?1:-1); },{passive:true});
   buildGridScroll();
   refreshMenu();
   addEventListener('resize',()=>{ fitName(); paintBar(); snapFlag(); });
@@ -195,14 +208,15 @@ function snapFlag(){
   f.style.left=snap(b.left)-b.left+'px'; f.style.top=snap(b.top)-b.top+'px';
 }
 function refreshMenu(dir=0){
-  const n=LEVEL_ORDER.length, L=LEVELS[LEVEL_ORDER[sel]], s=ensureSlide(sel), changed=shown!==sel;
-  if(changed){ swapSlide(shown,s,dir); shown=sel; }
+  const n=LEVEL_ORDER.length, id=spec>=0?SPECIAL_ORDER[spec]:LEVEL_ORDER[sel], L=LEVELS[id];
+  const s=spec>=0?ensureById(id):ensureSlide(sel), changed=shown!==id;
+  if(changed){ swapSlide(shownSlide,s,dir); shown=id; shownSlide=s; }
   // the panel: number, name, numbers and description
-  const lock=isLocked(sel), need=tracksNeeded(sel);
-  $('snum').textContent='TRACK '+String(sel+1).padStart(2,'0')+' / '+String(n).padStart(2,'0');
+  const lock=spec>=0?false:isLocked(sel), need=spec>=0?0:tracksNeeded(sel);
+  $('snum').textContent=spec>=0?'SPECIAL MAP':'TRACK '+String(sel+1).padStart(2,'0')+' / '+String(n).padStart(2,'0');
   $('sblurb').innerHTML=lock?'Reach 1st, 2nd or 3rd place in '+need+' level'+(need===1?'':'s')+' in order to unlock access to this track.':L.blurb.replace(/\*([^*]+)\*/g,'<em>$1</em>');      // *word*: emphasis
   elStage.classList.toggle('locked',lock); $('slockn').textContent=need;
-  $('sstats').innerHTML=statsOf[sel].map(x=>'<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
+  $('sstats').innerHTML=(spec>=0?s.stats:statsOf[sel]).map(x=>'<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
   $('sname').textContent=L.name; fitName();
   $('sloc').innerHTML=flagSvg(L.flag||'earth')+'<span>'+(L.loc||'Earth')+'</span>';      // a level without loc / flag shows the placeholder
   snapFlag();
@@ -211,9 +225,13 @@ function refreshMenu(dir=0){
     const mv=[{opacity:0,transform:'translateX('+(dir*26)+'px)'},{opacity:1,transform:'none'}], o={duration:240,easing:'cubic-bezier(.16,1,.3,1)'};
     $('info').animate(mv,o); $('sname').animate(mv,o); $('sloc').animate(mv,o); }
   [...$('grid').children].forEach((b,i)=>{ const st=SAVE.beaten[LEVEL_ORDER[i]], lk=isLocked(i);
-    b.classList.toggle('sel',i===sel); b.setAttribute('aria-current',i===sel); b.classList.toggle('locked',lk);
+    b.classList.toggle('sel',spec<0&&i===sel); b.setAttribute('aria-current',spec<0&&i===sel); b.classList.toggle('locked',lk);
     b.classList.remove('s0','s1','s2'); if(st!==undefined) b.classList.add('s'+st);
     b.title=LEVELS[LEVEL_ORDER[i]].name+(lk?' (locked)':st!==undefined?' (cleared)':''); });
+  [...$('sgrid').children].forEach((b,i)=>{ const id=SPECIAL_ORDER[i], st=SAVE.beaten[id];
+    b.classList.toggle('sel',spec===i); b.setAttribute('aria-current',spec===i);
+    b.classList.remove('s0','s1','s2'); if(st!==undefined) b.classList.add('s'+st);
+    b.title=LEVELS[id].name+(st!==undefined?' (cleared)':''); });
   const di=DIFFICULTY_MENU.indexOf(difficulty);
   $('dval').textContent=DIFF.name; $('rtext').classList.toggle('long',DIFF.name.length>6);
   $('dprev').classList.toggle('on',di>0); $('dnext').classList.toggle('on',di<DIFFICULTY_MENU.length-1);      // an arrow with nothing that way is greyed out
@@ -228,6 +246,7 @@ function refreshHints(){
   const leftName=USE_MAIN_PAGE?'back button':'settings', rightName=USE_MAIN_PAGE?'settings':'credits', track=(...r)=>USE_MAIN_PAGE?line('back',...r):r.join('');      // (without the intro screen there is nothing to go back to)
   const barOn=RIGHT_BUTTON&&!DIFFICULTY_NEEDS_SELECT;              // (without the select step BACK and SETTINGS are neighbours: the arrows on the bar change it)
   $('mhint').innerHTML=zone==='grid'?track(hintGroup(lr+ud+' choose'),hintGroup(ok+(DIFF.explore?' explore':' race'))):
+    zone==='special'?track(hintGroup(lr+' choose'),hintGroup(ok+(DIFF.explore?' explore':' race'))):
     zone==='back'?(barOn?go(R,rightName)+go(D,'difficulty'):hintGroup(kbd(R,D)+' difficulty'))+hintGroup(ok+(USE_MAIN_PAGE?' back to main menu':' settings')):
     zone==='set'?(DIFFICULTY_NEEDS_SELECT?hintGroup(kbd(L,D)+' difficulty'):go(L,leftName)+go(D,'difficulty'))+hintGroup(ok+' '+rightName):
     diffOpen||!DIFFICULTY_NEEDS_SELECT?hintGroup(lr+' change difficulty')+tracks+hintGroup(ok+' done'):
@@ -246,11 +265,12 @@ function refreshKHint(){
 function refreshIntro(){ const n=beatenCount(); $('iprog').textContent=n?n+' OF '+LEVEL_ORDER.length+' TRACKS CLEARED':''; }
 // the selected track: starts it, or says no
 function startSel(){
+  if(spec>=0){ startLevel(SPECIAL_ORDER[spec]); return; }
   if(!isLocked(sel)){ startLevel(LEVEL_ORDER[sel]); return; }
   beep(140,0.3,'sawtooth');
   if(!PREFERS_REDUCED&&$('desc').animate) $('desc').animate([0,-6,6,-4,4,0].map(x=>({transform:'translateX('+x+'px)'})),{duration:260});
 }
-function showMenu(i){ closeAll(); if(i!==undefined) sel=i; race.state='menu'; setMode('menu'); car.wreckT=0; parts.length=0; openScreen('tracks'); setZone('grid'); refreshMenu(); revealSel(); askOnMenu(); }
+function showMenu(i){ closeAll(); if(i!==undefined){ sel=i; spec=-1; } race.state='menu'; setMode('menu'); car.wreckT=0; parts.length=0; openScreen('tracks'); setZone(spec>=0?'special':'grid'); refreshMenu(); revealSel(); askOnMenu(); }
 function goIntro(){ closeAll(); race.state='menu'; setMode('intro'); refreshIntro(); openScreen('intro'); }
 function startLevel(id){
   const go=()=>{ closeAll(); race.state='loading'; setMode('loading'); elLoading.textContent='LOADING '+LEVELS[id].name+' ...';
@@ -264,14 +284,14 @@ const RIGHT_BUTTON=SETTINGS_IN_TRACK_SELECT||!USE_MAIN_PAGE;
 const leftButton=()=>{ if(USE_MAIN_PAGE) goIntro(); else openSettings(); }, rightButton=()=>{ if(USE_MAIN_PAGE) openSettings(); else openScreen('credits'); };
 let zone='grid', diffOpen=false;                      // diffOpen: the difficulty bar is selected, so LEFT/RIGHT change it (DIFFICULTY_NEEDS_SELECT in config.js)
 function setDiffOpen(on){ diffOpen=on; $('rdiff').classList.toggle('open',on); refreshHints(); }
-function setZone(z){ zone=z; $('rdiff').classList.toggle('foc',z==='diff'); $('mback').classList.toggle('foc',z==='back'); $('msettings').classList.toggle('foc',z==='set'); $('grid').classList.toggle('away',z!=='grid'); setDiffOpen(false); }
+function setZone(z){ zone=z; $('rdiff').classList.toggle('foc',z==='diff'); $('mback').classList.toggle('foc',z==='back'); $('msettings').classList.toggle('foc',z==='set'); $('grid').classList.toggle('away',z!=='grid'); $('special').classList.toggle('away',z!=='special'); setDiffOpen(false); }
 function tracksNav(nav,rep){
   if(nav==='cancel'){ if(rep) return; if(diffOpen) setDiffOpen(false); else if(USE_MAIN_PAGE) goIntro(); return; }
   if(nav==='tab'){ if(!rep) setDifficulty(DIFFICULTY_MENU[(DIFFICULTY_MENU.indexOf(difficulty)+1)%DIFFICULTY_MENU.length]); return; }
   if(zone==='grid'){
     if(nav==='left'||nav==='right') moveSel(nav==='right'?1:-1,0);
     else if(nav==='down') moveSel(0,1);
-    else if(nav==='up'){ if(sel>=GRID_COLS) moveSel(0,-1); else if(!rep) setZone('diff'); }
+    else if(nav==='up'){ if(sel>=GRID_COLS) moveSel(0,-1); else if(!rep){ if(SPECIAL_ORDER.length){ if(spec<0) spec=0; setZone('special'); refreshMenu(); } else setZone('diff'); } }
     else if(nav==='home') goTrack(0,-1);
     else if(nav==='end') goTrack(LEVEL_ORDER.length-1,1);
     else if(nav==='confirm'&&!rep) startSel();                                 // (a key repeat never starts a race: holding the key on the pause menu must not start one at once)
@@ -282,8 +302,13 @@ function tracksNav(nav,rep){
     else if(nav==='left') setZone('back');
     else if(nav==='right'){ if(RIGHT_BUTTON) setZone('set'); }
     else if(nav==='up') setZone('back');
-    else if(nav==='down') setZone('grid');
-    else if(nav==='confirm'){ if(closed) setDiffOpen(true); else if(diffOpen) setDiffOpen(false); else setZone('grid'); }
+    else if(nav==='down') setZone(spec>=0?'special':'grid');
+    else if(nav==='confirm'){ if(closed) setDiffOpen(true); else if(diffOpen) setDiffOpen(false); else setZone(spec>=0?'special':'grid'); }
+  } else if(zone==='special'){
+    if(nav==='left'||nav==='right'){ const j=clamp(spec+(nav==='right'?1:-1),0,SPECIAL_ORDER.length-1); if(j!==spec){ spec=j; refreshMenu(nav==='right'?1:-1); } }
+    else if(nav==='down'){ spec=-1; setZone('grid'); refreshMenu(-1); }
+    else if(nav==='up'&&!rep) setZone('diff');
+    else if(nav==='confirm'&&!rep) startSel();
   } else if(rep) return;
   else if(zone==='set'){
     if(nav==='down') setZone('diff');

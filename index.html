@@ -72,7 +72,13 @@
     background:linear-gradient(180deg,#fff6a0 0%,#ffd400 48%,#ff8a00 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(var(--u2) var(--u2) 0 #a00)}   /* the game title, centred at the top: the header style (gold gradient caps, red offset shadow) */
   /* every track in miniature, 6 columns x 4 rows: the grid and the panel fill the same row (360 --u tall), so the cells are 70 x about 86; a click selects that track, a click on the selected one starts the race.
      --rows (menu.js) is the number of rows of tracks; --cellh is a quarter of the visible height */
-  #grid{--ggap:var(--u6);--cellh:calc((100% - var(--ggap)*3)/4);grid-column:1;grid-row:3;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(var(--rows,4),var(--cellh));gap:var(--ggap)}
+  #trackcol{--spec:calc(var(--u)*78);grid-column:1;grid-row:3;min-height:0;display:flex;flex-direction:column;gap:var(--u4)}
+  #special{flex:none;display:flex;flex-direction:column;gap:var(--u2);min-height:0}
+  .sechead{font-family:var(--display);font-weight:400;font-size:calc(var(--u)*12);letter-spacing:var(--u);line-height:1.1;color:var(--gold)}
+  #sgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--u6);height:calc(var(--u)*58)}
+  #sgrid .thumb{min-height:0}
+  #special.away .thumb.sel{box-shadow:none;border-color:#a8963c}
+  #grid{--ggap:var(--u6);--cellh:calc((100% - var(--ggap)*3)/4);flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(var(--rows,4),var(--cellh));gap:var(--ggap)}
   /* more than 4 rows (.many, menu.js): the grid scrolls a row at a time. The cells get shorter (the map keeps its size where it is limited by the width, only the blurred fill shrinks), so the next row shows, cut and fading out (--peek rows, including its gap):
      that is what says there is more; .up/.down say on which side it is. At the last stop the bottom row is level with the panel and the cut row is at the top. The rail stands in the column gap, so nothing else moves.
      --gpad: the room the frame and glow of a selected miniature need inside the scrolling box; less than the gap, so the rows out of view never show in it */
@@ -345,7 +351,8 @@
     .mbtn{width:max(44px,calc(var(--u)*44))} .mbtn .btxt{display:none} .mbtn .bico{display:block}
     #rdiff{grid-row:2;grid-column:1/-1}
     #desc{grid-column:1/-1;grid-row:3}
-    #grid{--cellv:min(calc((100vw - var(--u24) - env(safe-area-inset-left) - env(safe-area-inset-right)) / 6 - var(--u6)),calc(var(--vh)*.105));grid-column:1/-1;grid-row:4;height:calc(var(--cellv)*4 + var(--ggap)*3)}
+    #trackcol{grid-column:1/-1;grid-row:4}
+    #grid{--cellv:min(calc((100vw - var(--u24) - env(safe-area-inset-left) - env(safe-area-inset-right)) / 6 - var(--u6)),calc(var(--vh)*.105));height:calc(var(--cellv)*4 + var(--ggap)*3);flex:none}
     #gbar{grid-column:1/-1;grid-row:4}
     .tlock{font-size:calc(var(--u)*13)} .tlock svg{width:calc(var(--u)*17);height:calc(var(--u)*17)} .tstar{width:calc(var(--u)*15);height:calc(var(--u)*15);right:var(--u2);top:var(--u2)}
     body.menu #mrace{grid-column:1/-1;grid-row:5}
@@ -372,7 +379,7 @@
     body.menu #menu{grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:auto minmax(0,1fr)}
     #title{display:none} #snum{display:none}
     #mback{grid-row:1;grid-column:1} #msettings{grid-row:1;grid-column:2} #rdiff{grid-row:1;grid-column:1/-1}
-    #grid{grid-row:2;--ggap:var(--u4)} #gbar{grid-row:2} #desc{grid-row:2} .tstar{width:calc(var(--u)*15);height:calc(var(--u)*15);right:var(--u2);top:var(--u2)}
+    #trackcol{grid-column:1;grid-row:2} #grid{--ggap:var(--u4)} #gbar{grid-row:2} #desc{grid-row:2} .tstar{width:calc(var(--u)*15);height:calc(var(--u)*15);right:var(--u2);top:var(--u2)}
     #desc{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:var(--u10);padding-bottom:calc(max(44px,var(--u)*44) + var(--u16))}
     #sname{grid-column:1/-1;font-size:calc(var(--u)*23);margin:0} #sloc{grid-column:1/-1;margin-bottom:var(--u4)}
     #stage{grid-column:1;grid-row:3;height:100%;aspect-ratio:1}
@@ -473,7 +480,10 @@
     <div id="rtext"><span class="dlbl">DIFFICULTY:</span><span id="dval"></span></div>
     <div class="sarrow" id="dnext" role="button" aria-label="Harder"><svg viewBox="0 0 24 24"><path d="M9 3l9 9-9 9"/></svg></div>
   </div>
-  <div id="grid" role="group" aria-label="All tracks"></div>
+  <div id="trackcol">
+    <div id="special" role="group" aria-label="Special maps"><div class="sechead">SPECIAL MAPS</div><div id="sgrid"></div></div>
+    <div id="grid" role="group" aria-label="All tracks"></div>
+  </div>
   <div id="gbar" aria-hidden="true"><div id="gthumb"></div></div>
   <div id="desc" role="group" aria-label="Track" aria-live="polite">
     <div id="snum"></div><div id="sname"></div><div id="sloc"></div>
@@ -558,6 +568,7 @@
 <script src="js/level_registry.js"></script>
 <script src="js/levels/props.js"></script>
 <script src="js/levels/common.js"></script>
+<script src="js/levels/grandprix.js"></script>
 <script src="js/levels/dirt.js"></script>
 <script src="js/levels/city.js"></script>
 <script src="js/levels/snow.js"></script>
