@@ -705,11 +705,19 @@ function stepCar(dt,ctl,cr){
   if(!ctl.nitro) cr.nitroSpent=false;
   const endless=INFINITE_NITRO||DIFF.explore||(cr===car&&typeof mpInfiniteNitro==='function'&&mpInfiniteNitro());   // exploration, or the 2NUGGET2 name in a multiplayer match
   const nitroOn=ctl.nitro && ctl.thr>0 && !cr.nitroSpent && (endless || (cr.nitro>0 && (!cr.nitroLock || cr.nitroOn)));   // (a boost in progress carries on; the lock stops a new one)
+  const wasNitro=cr.nitroOn;
   cr.nitroOn=nitroOn;
   if(endless) cr.nitro=1;
-  else if(nitroOn){ cr.nitro=Math.max(0,cr.nitro-NITRO_DRAIN*dt); cr.nitroWait=nitroWait; if(NITRO_LOCKOUT) cr.nitroLock=true; if(cr.nitro<=0) cr.nitroSpent=true; }
-  else if(cr.nitroWait>0) cr.nitroWait-=dt;
-  else { cr.nitro=Math.min(1,cr.nitro+nitroRefill*dt); if(cr.nitro>=1) cr.nitroLock=false; }
+  else if(nitroOn){
+    let drain=NITRO_DRAIN;
+    if(!isHuman(cr)){                                                     // a bot burst is paced to last AI_NITRO_TIME, down to the tank it keeps
+      if(!wasNitro){ const D=AID||DIFF, keep=Math.min(cr.nitro, D.nitroKeep||0); cr.nitroRate=Math.max(0,cr.nitro-keep)/AI_NITRO_TIME; }
+      drain=cr.nitroRate||NITRO_DRAIN;
+    }
+    cr.nitro=Math.max(0,cr.nitro-drain*dt); cr.nitroWait=nitroWait; if(NITRO_LOCKOUT) cr.nitroLock=true; if(cr.nitro<=0) cr.nitroSpent=true;
+  }
+  else if(cr.nitroWait>0){ cr.nitroWait-=dt; cr.nitroRate=0; }
+  else { cr.nitroRate=0; cr.nitro=Math.min(1,cr.nitro+nitroRefill*dt); if(cr.nitro>=1) cr.nitroLock=false; }
   const wet=inRiver(cr.x,cr.z,cr.y);
   if(wet&&!cr.inWater&&Math.hypot(cr.vx,cr.vz)>8) cr.events.push({t:'splash'});
   cr.inWater=wet;
