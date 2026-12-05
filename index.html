@@ -79,6 +79,7 @@
   #sgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:calc(var(--u)*64);gap:var(--u6)}
   #sgrid .thumb{height:100%;min-height:calc(var(--u)*64)}
   #special.away .thumb.sel{box-shadow:none;border-color:#a8963c}
+  #normal{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--u2)}
   #grid{--ggap:var(--u6);--cellh:calc((100% - var(--ggap)*3)/4);flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(var(--rows,4),var(--cellh));gap:var(--ggap)}
   /* more than 4 rows (.many, menu.js): the grid scrolls a row at a time. The cells get shorter (the map keeps its size where it is limited by the width, only the blurred fill shrinks), so the next row shows, cut and fading out (--peek rows, including its gap):
      that is what says there is more; .up/.down say on which side it is. At the last stop the bottom row is level with the panel and the cut row is at the top. The rail stands in the column gap, so nothing else moves.
@@ -483,7 +484,7 @@
   </div>
   <div id="trackcol">
     <div id="special" role="group" aria-label="Special maps"><div class="sechead">SPECIAL MAPS</div><div id="sgrid"></div></div>
-    <div id="grid" role="group" aria-label="All tracks"></div>
+    <div id="normal" role="group" aria-label="Normal maps"><div class="sechead">NORMAL MAPS</div><div id="grid" role="group" aria-label="All tracks"></div></div>
   </div>
   <div id="gbar" aria-hidden="true"><div id="gthumb"></div></div>
   <div id="desc" role="group" aria-label="Track" aria-live="polite">
