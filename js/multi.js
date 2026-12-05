@@ -1,5 +1,5 @@
 'use strict';
-// Peer-to-peer multiplayer on top of the solo race. PeerJS (CDN) is the only connection: no game server.
+// Multiplayer on top of the solo race. Computers and phones use PeerJS. iPads use Firebase Realtime Database.
 // Solo physics, AI, tracks and menus are left alone. While mpRacing() is false every hook below returns immediately.
 const MP_HEX=['#d11714','#2661e0','#f2c71a','#33ad40','#9e40c7','#f2801a','#1abfd1','#f2598c'];
 const MP_CAPS=[2,3,4,6,8];
@@ -38,6 +38,12 @@ function mpNormCode(s){
   return 'CLANK-'+s.slice(5);
 }
 function mpPeerId(code){ return 'cr-'+code.toLowerCase(); }
+function mpIsIPad(){
+  const ua=navigator.userAgent||'';
+  if(/iPhone|iPod/.test(ua)) return false;
+  if(/iPad/.test(ua)) return true;
+  return navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+}
 
 function mpShow(view){
   $('mp').classList.add('show');
@@ -55,12 +61,13 @@ function mpOpenMenu(){
 function mpPaintMap(){
   const L=LEVELS[mpMapId()];
   $('mpmapname').textContent=L?(L.name||mpMapId()):mpMapId();
+  mpFbHostMeta();
 }
 function mpPaintMax(){
   const host=$('mpmaxes');
   if(!host.childElementCount){
     for(const n of MP_CAPS){ const b=document.createElement('button'); b.type='button'; b.className='mpmax'; b.textContent=String(n); b.dataset.n=String(n);
-      b.addEventListener('click',()=>{ mp.max=n; mpPaintMax(); }); host.appendChild(b); }
+      b.addEventListener('click',()=>{ mp.max=n; mpPaintMax(); mpFbHostMeta(); }); host.appendChild(b); }
   }
   for(const b of host.children) b.classList.toggle('on',+b.dataset.n===mp.max);
 }
@@ -72,6 +79,7 @@ function mpNeedPeer(){
 }
 function mpDestroy(){
   mp.leaving=true;
+  mpFbClose();
   try{ if(mp.conn) mp.conn.close(); }catch(e){}
   for(const p of mp.conns.values()){ try{ p.conn.close(); }catch(e){} }
   try{ if(mp.peer) mp.peer.destroy(); }catch(e){}
@@ -201,6 +209,7 @@ function mpState(){
 function mpSend(){
   if(!mpRacing()) return;
   const st=mpState();
+  if(mp.via==='fb'){ mpFbSendCar(st); return; }
   try{
     if(mp.role==='host'){ st.id=mp.selfId; mpBroadcast(st); }
     else if(mp.conn) mp.conn.send(st);
@@ -307,6 +316,7 @@ function mpOpenPeer(id,onOpen){
 }
 
 function mpCreate(){
+  if(mpIsIPad()){ mpFbCreate(); return; }
   if(!mpNeedPeer()){ mpFail('mpcreatestat','Multiplayer is still loading. Check the internet and try again.'); return; }
   mpRemember($('mpnamec').value); mp.max=MP_CAPS.includes(mp.max)?mp.max:4;
   mp.role='host'; mp.dropReason=''; mpFail('mpcreatestat','Creating room...'); $('mpdocreate').disabled=true;
@@ -328,6 +338,7 @@ function mpCreate(){
   attempt(4);
 }
 function mpJoin(){
+  if(mpIsIPad()){ mpFbJoin(); return; }
   if(!mpNeedPeer()){ mpFail('mpjoinstat','Multiplayer is still loading. Check the internet and try again.'); return; }
   const code=mpNormCode($('mpcodein').value);
   if(!code){ mpFail('mpjoinstat','Enter a room code like CLANK-4821.'); return; }
@@ -358,6 +369,12 @@ function mpToLobby(){
   mpShow('lobby'); mpPaintLobby();
 }
 function mpRequestLobby(){
+  if(mp.via==='fb'){
+    if(mp.hostDead){ mpExitSolo(); return; }
+    mpFbSend(mp.code+'/meta', 'PUT', mpFbMeta({phase:'lobby', at:0}));
+    mpToLobby();
+    return;
+  }
   if(mp.hostDead||(mp.role!=='host'&&!mp.conn)){ mpExitSolo(); return; }
   if(mp.role==='host'){ mpBroadcast({t:'lobby'}); mpToLobby(); }
   else { try{ mp.conn.send({t:'lobby'}); }catch(e){} mpToLobby(); }
@@ -378,6 +395,11 @@ function mpLeaveRoom(){
 function mpStart(){
   if(mp.role!=='host'||!mp.ready) return;
   const goAt=Date.now()+6000, map=mpMapId();
+  if(mp.via==='fb'){
+    mpFbSend(mp.code+'/meta', 'PUT', mpFbMeta({phase:'race', map:map, at:goAt}));
+    mpBeginRace(map, goAt);
+    return;
+  }
   mpBroadcast({t:'start',map,at:goAt});
   mpBeginRace(map,goAt);
 }
@@ -466,6 +488,164 @@ function mpPresent(){
   }catch(err){ if(!mp.errOnce){ mp.errOnce=1; console.warn('multiplayer',err); } }
 }
 
+function mpFbOn(){ return typeof MP_FB_URL==='string'&&MP_FB_URL.indexOf('https://')===0; }
+function mpFbUrl(path){ return MP_FB_URL.replace(/\/+$/,'')+'/'+path+'.json'; }
+function mpFbSelf(){
+  if(!mp.fbId) mp.fbId='p'+Math.random().toString(36).slice(2,10);
+  return mp.fbId;
+}
+function mpFbSend(path, method, body){
+  return fetch(mpFbUrl('hvrooms/'+path), {method:method, headers:{'Content-Type':'application/json'}, body:body==null?undefined:JSON.stringify(body)});
+}
+function mpFbMeta(extra){
+  const phase=extra&&extra.phase?extra.phase:(mp.phase==='race'||mp.phase==='podium'?'race':'lobby');
+  return {map:(extra&&extra.map)||mpMapId(), max:mp.max, host:mp.fbId, phase:phase, at:extra&&extra.at!=null?extra.at:(mp.goAt||0)};
+}
+function mpFbHostMeta(){
+  if(mp.via!=='fb'||mp.role!=='host'||mp.phase!=='lobby'||!mp.code) return;
+  mpFbSend(mp.code+'/meta', 'PUT', mpFbMeta({phase:'lobby', at:0})).catch(()=>{});
+}
+function mpFbClose(){
+  if(mp.via!=='fb') return;
+  const host=mp.role==='host', code=mp.code, id=mp.fbId;
+  mp.via='';
+  if(mp.fbTimer){ clearInterval(mp.fbTimer); mp.fbTimer=0; }
+  const es=mp.fbEs; mp.fbEs=null;
+  try{ if(es) es.close(); }catch(e){}
+  mp.fbSnap=null; mp.fbSig='';
+  if(!code||!id||!mpFbOn()) return;
+  mpFbSend(host?code:(code+'/players/'+id), 'DELETE').catch(()=>{});
+  if(!host) mpFbSend(code+'/cars/'+id, 'DELETE').catch(()=>{});
+}
+function mpFbFresh(p, now){ return !!(p&&typeof p.beat==='number'&&now-p.beat<20000); }
+function mpFbSet(node, parts, data){
+  if(!parts.length) return data;
+  const k=parts[0];
+  if(parts.length===1){ if(data==null) delete node[k]; else node[k]=data; return node; }
+  if(!node[k]||typeof node[k]!=='object') node[k]={};
+  mpFbSet(node[k], parts.slice(1), data);
+  return node;
+}
+function mpFbApply(path, data){
+  if(!mp.fbSnap) mp.fbSnap={};
+  const parts=String(path||'/').split('/').filter(Boolean);
+  if(!parts.length) mp.fbSnap=data||{};
+  else mpFbSet(mp.fbSnap, parts, data);
+  mpFbSync();
+}
+function mpFbSync(){
+  if(mp.via!=='fb'||mp.leaving) return;
+  const snap=mp.fbSnap||{}, meta=snap.meta;
+  if(!meta){ if(mp.role!=='host'&&!mp.hostDead) mpHostGone(); return; }
+  const now=Date.now(), players=snap.players||{}, list=[];
+  for(const id of Object.keys(players)){
+    const p=players[id];
+    if(!mpFbFresh(p, now)) continue;
+    list.push({id:id, name:p.name, slot:p.slot|0, host:!!p.host||id===meta.host});
+  }
+  list.sort((a,b)=>a.slot-b.slot);
+  if(meta.max) mp.max=meta.max|0;
+  const sig=list.map(p=>p.id+'/'+p.slot+'/'+p.name).join('|')+'|'+meta.map+'|'+mp.max;
+  if(sig!==mp.fbSig){
+    mp.fbSig=sig;
+    if(mp.phase==='lobby') mpApplyRoster(list, meta.map);
+    else mp.roster=list.map(p=>({id:p.id,name:mpClean(p.name),slot:p.slot|0,host:!!p.host}));
+  }
+  if(mp.fbHold&&meta.phase==='lobby') mp.fbHold=false;
+  if(!mp.fbHold&&meta.phase==='race'&&meta.map&&meta.at&&!(mp.phase==='race'&&mp.goAt===meta.at)) mpBeginRace(meta.map, meta.at);
+  else if(meta.phase==='lobby'&&(mp.phase==='race'||mp.phase==='podium')) mpToLobby();
+  const cars=snap.cars||{};
+  if(mpRacing()){
+    for(const id of Object.keys(cars)){ if(id!==mp.fbId&&cars[id]) mpIngest(Object.assign({id:id}, cars[id])); }
+  }
+  const host=players[meta.host];
+  if(mp.role!=='host'&&!mp.hostDead&&meta.host&&now-(mp.fbWatch||0)>8000&&!mpFbFresh(host, now)) mpHostGone();
+}
+function mpFbListen(code){
+  if(mp.fbEs){ try{ mp.fbEs.close(); }catch(e){} }
+  const es=new EventSource(mpFbUrl('hvrooms/'+code));
+  mp.fbEs=es; mp.fbWatch=Date.now();
+  const on=ev=>{
+    if(mp.fbEs!==es||mp.leaving) return;
+    let msg; try{ msg=JSON.parse(ev.data); }catch(e){ return; }
+    mpFbApply(msg.path||'/', msg.data);
+  };
+  es.addEventListener('put', on);
+  es.addEventListener('patch', on);
+  es.onerror=()=>{ if(mp.fbEs===es&&!mp.leaving&&mp.phase==='lobby') mpFail('mplobbystat','Connection trouble.'); };
+  if(mp.fbTimer) clearInterval(mp.fbTimer);
+  mp.fbTimer=setInterval(()=>{
+    if(mp.via!=='fb'||!mp.code||!mp.fbId) return;
+    mpFbSend(mp.code+'/players/'+mp.fbId+'/beat', 'PUT', {'.sv':'timestamp'}).catch(()=>{});
+  }, 3000);
+}
+function mpFbFail(el, text){
+  if($(el==='create'?'mpdocreate':'mpdojoin')) $(el==='create'?'mpdocreate':'mpdojoin').disabled=false;
+  mpFail(el==='create'?'mpcreatestat':'mpjoinstat', text);
+  mp.role=''; mp.phase='off'; mpDestroy();
+}
+function mpFbCreate(){
+  if(!mpFbOn()){ mpFail('mpcreatestat','This iPad needs the Firebase room link.'); return; }
+  mpDestroy();
+  mpRemember($('mpnamec').value); mp.max=MP_CAPS.includes(mp.max)?mp.max:4;
+  mpHideSecret();
+  mp.role='host'; mp.via='fb'; mpFbSelf();
+  mpFail('mpcreatestat','Creating room...'); $('mpdocreate').disabled=true;
+  const claim=left=>{
+    const code=mpNormCode('CLANK-'+String(1000+((Math.random()*9000)|0)));
+    fetch(mpFbUrl('hvrooms/'+code)).then(r=>{ if(!r.ok) throw new Error('fb'); return r.json(); }).then(cur=>{
+      const beat=cur&&cur.meta&&cur.players&&cur.players[cur.meta.host]&&cur.players[cur.meta.host].beat;
+      if(cur&&cur.meta&&typeof beat==='number'&&Date.now()-beat<20000){ if(left>0) claim(left-1); else mpFbFail('create','Could not create a room.'); return; }
+      const id=mp.fbId;
+      const room={meta:mpFbMeta({phase:'lobby', at:0}), players:{}};
+      room.players[id]={name:mpPublicName(), slot:0, host:true, beat:{'.sv':'timestamp'}};
+      return mpFbSend(code, 'PUT', room).then(r=>{
+        if(!r.ok) throw new Error('fb');
+        mp.code=code; mp.selfId=id; mp.ready=true; mp.slot=0; mp.phase='lobby'; mp.fbHold=false; mp.fbWatch=Date.now();
+        mp.roster=[{id:id, name:mpPublicName(), slot:0, host:true}];
+        mpFbListen(code);
+        $('mpdocreate').disabled=false;
+        mpShow('lobby'); mpPaintLobby(); mpFail('mplobbystat',''); mpFail('mpcreatestat','');
+      });
+    }).catch(()=>{ if(mp.via==='fb') mpFbFail('create','Could not reach the room service.'); });
+  };
+  claim(4);
+}
+function mpFbJoin(){
+  if(!mpFbOn()){ mpFail('mpjoinstat','This iPad needs the Firebase room link.'); return; }
+  const code=mpNormCode($('mpcodein').value);
+  if(!code){ mpFail('mpjoinstat','Enter a room code like CLANK-4821.'); return; }
+  mpDestroy();
+  mpRemember($('mpnamej').value); mpHideSecret();
+  mp.role='client'; mp.via='fb'; mp.code=code; mpFbSelf();
+  mpFail('mpjoinstat','Joining '+code+'...'); $('mpdojoin').disabled=true;
+  fetch(mpFbUrl('hvrooms/'+code)).then(r=>{ if(!r.ok) throw new Error('fb'); return r.json(); }).then(cur=>{
+    const now=Date.now();
+    if(!cur||!cur.meta||!cur.players||!cur.players[cur.meta.host]||!mpFbFresh(cur.players[cur.meta.host], now)){ mpFbFail('join','No room with that code.'); return; }
+    const players=cur.players, used=new Set(); let n=0;
+    for(const id of Object.keys(players)){ if(!mpFbFresh(players[id], now)) continue; n++; used.add(players[id].slot|0); }
+    mp.max=cur.meta.max|0||4;
+    if(n>=mp.max){ mpFbFail('join','Room full.'); return; }
+    let slot=1; while(used.has(slot)) slot++;
+    mp.selfId=mp.fbId; mp.slot=slot; mp.ready=true; mp.phase='lobby'; mp.fbHold=cur.meta.phase==='race'; mp.fbWatch=now;
+    return mpFbSend(code+'/players/'+mp.fbId, 'PUT', {name:mpPublicName(), slot:slot, host:false, beat:{'.sv':'timestamp'}}).then(r=>{
+      if(!r.ok) throw new Error('fb');
+      mpFbListen(code);
+      $('mpdojoin').disabled=false;
+      mpShow('lobby'); mpFail('mpjoinstat',''); mpFail('mplobbystat','');
+    });
+  }).catch(()=>{ if(mp.via==='fb') mpFbFail('join','Could not reach the room service.'); });
+}
+function mpFbSendCar(st){
+  const now=performance.now();
+  if(mp.fbBusy||now-(mp.fbCarAt||0)<100) return;
+  mp.fbBusy=true; mp.fbCarAt=now;
+  mpFbSend(mp.code+'/cars/'+mp.fbId, 'PATCH', {
+    s:st.s, x:st.x, y:st.y, z:st.z, yaw:st.yaw, ux:st.ux, uy:st.uy, uz:st.uz,
+    st:st.st, sp:st.sp, n:st.n, w:st.w, p:st.p, lap:st.lap, fin:st.fin, ft:st.ft, slot:st.slot
+  }).catch(()=>{}).then(()=>{ mp.fbBusy=false; });
+}
+
 try{
   const mpOpenPauseSolo=openPause;
   openPause=function(){
@@ -490,7 +670,7 @@ try{
   $('mpdojoin').addEventListener('click',mpJoin);
   $('mpstart').addEventListener('click',mpStart);
   $('mpleave').addEventListener('click',()=>{ if(mpRacing()) mpRequestLobby(); else mpLeaveRoom(); });
-  $('mpodbtn').addEventListener('click',()=>{ if(mp.hostDead||mp.role!=='host'&&!mp.conn) mpExitSolo(); else mpRequestLobby(); });
+  $('mpodbtn').addEventListener('click',()=>{ if(mp.hostDead||(mp.role!=='host'&&!mp.conn&&mp.via!=='fb')) mpExitSolo(); else mpRequestLobby(); });
   $('mpnamec').addEventListener('change',()=>mpRemember($('mpnamec').value));
   $('mpnamej').addEventListener('change',()=>mpRemember($('mpnamej').value));
   $('mpcodein').addEventListener('input',()=>{ const v=$('mpcodein'); const u=v.value.toUpperCase(); if(u!==v.value) v.value=u; });

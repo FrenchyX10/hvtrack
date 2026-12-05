@@ -1,0 +1,18 @@
+{
+  "rules": {
+    "hvrooms": {
+      "$code": {
+        ".read": true,
+        ".write": true,
+        "meta": {
+          ".validate": "newData.hasChildren(['map','max','host','phase']) && newData.child('map').isString() && newData.child('map').val().length < 40 && newData.child('max').isNumber() && newData.child('max').val() >= 2 && newData.child('max').val() <= 8 && newData.child('host').isString() && newData.child('host').val().length < 24 && newData.child('phase').isString()"
+        },
+        "players": {
+          "$id": {
+            ".validate": "newData.hasChildren(['name','slot']) && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('slot').isNumber() && newData.child('slot').val() >= 0 && newData.child('slot').val() < 8"
+          }
+        }
+      }
+    }
+  }
+}
