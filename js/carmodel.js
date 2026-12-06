@@ -18,15 +18,15 @@ function buildCarMesh(body){
   m.em=false;
   return m;
 }
-// Multiplayer F80 body only. Same wheel anchors as the buggy, and no badges.
+// Multiplayer F80 body only. Its own smaller wheels are F80_WHEELS. No badges.
 function buildF80Mesh(){
   const m=new Mesh(), red=[.77,.05,.06], deep=[.50,.03,.04], black=[.07,.07,.08], carbon=[.13,.13,.14], glass=[.22,.34,.42];
   m.box(0,.62,.15,1.55,.36,3.15,red);                  // tub, inside the inner sidewalls
   m.box(0,.50,1.58,1.40,.20,1.00,red);                 // low nose between the front wheels
   m.box(0,.40,1.78,1.10,.10,.36,black);                // front intake
   m.box(0,.36,2.16,1.70,.06,.22,black);                // splitter ahead of the front tires
-  for(const sx of [-1.06,1.06]) m.box(sx,1.10,1.32,.50,.26,.80,red);          // front arches over the tire crowns
-  for(const sx of [-1.12,1.12]) m.box(sx,1.16,-1.22,.52,.36,1.05,deep);       // rear haunches
+  for(const sx of [-1.04,1.04]) m.box(sx,.68,1.35,.44,.26,.66,red);           // front arches over the smaller tires
+  for(const sx of [-1.05,1.05]) m.box(sx,.90,-1.26,.44,.48,.80,deep);         // rear haunches
   m.box(0,1.00,-1.15,1.20,.16,.90,deep);               // rear deck between the haunches
   m.box(0,.98,-.05,1.10,.22,1.20,red);                 // cabin
   m.box(0,.90,-.72,1.20,.18,.70,deep);                 // engine cover
@@ -47,4 +47,6 @@ function buildF80Mesh(){
   return m;
 }
 function buildWheelMesh(){ const m=new Mesh(); m.cylX(0,0,0,.62,.6,10,[.1,.1,.1],[.6,.6,.62]); return m; }
+function buildF80WheelMesh(){ const m=new Mesh(); m.cylX(0,0,0,.38,.30,10,[.1,.1,.1],[.6,.6,.62]); return m; }
 const WHEELS=[[1.1,.62,1.35,true],[-1.1,.62,1.35,true],[1.1,.62,-1.3,false],[-1.1,.62,-1.3,false]];
+const F80_WHEELS=[[1.04,.38,1.35,true],[-1.04,.38,1.35,true],[1.04,.38,-1.3,false],[-1.04,.38,-1.3,false]];

@@ -112,11 +112,12 @@ function render(){
   // cars (the player blinks while invulnerable after a respawn and is hidden while wrecked)
   const drawCar=(c,mesh)=>{
     if(T.firelight) carFirelight(c); const cm=carMatrix(c); drawMesh(mesh,cm);
-    for(const w of WHEELS){
+    const f80=typeof f80GL!=='undefined'&&mesh===f80GL;
+    for(const w of (f80?F80_WHEELS:WHEELS)){
       let m=M4.mul(cm,M4.translate(w[0],w[1],w[2]));
       if(w[3]) m=M4.mul(m,M4.rotY(-c.steer*0.5));
       m=M4.mul(m,M4.rotX(c.spin));
-      drawMesh(wheelGL,m);
+      drawMesh(f80?f80WheelGL:wheelGL,m);
     }
   };
   const blink=((performance.now()/90)|0)%2;
