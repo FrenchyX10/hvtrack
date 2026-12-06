@@ -44,6 +44,245 @@ function mpNormCode(s){
   return 'CLANK-'+s.slice(5);
 }
 function mpPeerId(code){ return 'cr-'+code.toLowerCase(); }
+function mpCodeFromId(id){
+  if(typeof id!=='string'||id.indexOf('cr-clank-')!==0) return '';
+  return mpNormCode(id.slice(3));
+}
+const MP_BOARD='hvtrack-board'; // one open host keeps the list, because the public PeerJS service has no directory
+function mpOpenCard(){
+  return {map:mpMapId(), name:mpPublicName(), players:Math.max(1,mp.roster.length), max:mp.max|0};
+}
+function mpOpenLabel(id, name){
+  const n=String(name||'Racer');
+  if(!mpIsSecret(n)) return n;
+  if(!mp.aliasOf) mp.aliasOf=new Map();
+  let a=mp.aliasOf.get(id);
+  if(!a||mpIsSecret(a)){ a=mpLetters(6); mp.aliasOf.set(id,a); }
+  return a;
+}
+function mpDropReg(){
+  const p=mp.regPeer, c=mp.reg;
+  mp.reg=null; mp.regPeer=null;
+  try{ if(c) c.close(); }catch(e){}
+  try{ if(p) p.destroy(); }catch(e){}
+}
+function mpDropBoard(){
+  const p=mp.board;
+  mp.board=null;
+  if(mp.boardGames) mp.boardGames.clear();
+  if(mp.boardWatch) mp.boardWatch.clear();
+  try{ if(p) p.destroy(); }catch(e){}
+}
+function mpStopWatch(){
+  mp.finderOn=false;
+  const p=mp.finderPeer, c=mp.finder;
+  mp.finder=null; mp.finderPeer=null;
+  if(mp.finderSlow){ clearTimeout(mp.finderSlow); mp.finderSlow=0; }
+  if(mp.finderPoll){ clearInterval(mp.finderPoll); mp.finderPoll=0; }
+  try{ if(c) c.close(); }catch(e){}
+  try{ if(p) p.destroy(); }catch(e){}
+}
+function mpBoardList(){
+  const out=[];
+  if(!mp.boardGames) return out;
+  for(const g of mp.boardGames.values()){
+    if(!g||!mpCodeFromId(g.id)) continue;
+    out.push({id:g.id, map:g.map, name:mpOpenLabel(g.id, g.name), players:g.players|0, max:g.max|0});
+  }
+  return out;
+}
+function mpBoardBroadcast(){
+  if(!mp.boardWatch) return;
+  const games=mpBoardList();
+  for(const c of mp.boardWatch){ try{ c.send({t:'games', games}); }catch(e){} }
+}
+function mpBoardServe(conn){
+  if(!mp.boardWatch) mp.boardWatch=new Set();
+  mp.boardWatch.add(conn);
+  try{ conn.send({t:'games', games:mpBoardList()}); }catch(e){}
+  conn.on('data', msg=>{
+    if(!msg||mp.board==null) return;
+    if(msg.t==='list'){ try{ conn.send({t:'games', games:mpBoardList()}); }catch(e){} return; }
+    if(msg.t!=='up'||!mpCodeFromId(msg.id)) return;
+    if(!mp.boardGames) mp.boardGames=new Map();
+    mp.boardGames.set(msg.id, {id:msg.id, map:String(msg.map||''), name:mpOpenLabel(msg.id, msg.name), players:msg.players|0, max:msg.max|0, conn});
+    mpBoardBroadcast();
+  });
+  conn.on('close', ()=>{
+    if(mp.boardWatch) mp.boardWatch.delete(conn);
+    if(mp.boardGames){ for(const [id,g] of mp.boardGames) if(g.conn===conn) mp.boardGames.delete(id); }
+    mpBoardBroadcast();
+  });
+}
+function mpBoardUpsertSelf(){
+  if(!mp.board||!mp.selfId) return;
+  if(!mp.boardGames) mp.boardGames=new Map();
+  const card=mpOpenCard();
+  mp.boardGames.set(mp.selfId, {id:mp.selfId, map:card.map, name:card.name, players:card.players, max:card.max, conn:null});
+  mpBoardBroadcast();
+}
+function mpPublishOpen(){
+  if(mp.role!=='host'||mp.leaving||!mp.ready||!mp.code) return;
+  if(mp.via==='fb'){ mpFbTouchOpen(); return; }
+  if(!window.Peer) return;
+  if(mp.board){ mpBoardUpsertSelf(); return; }
+  if(mp.reg&&mp.reg.open){ try{ mp.reg.send(Object.assign({t:'up', id:mp.selfId}, mpOpenCard())); }catch(e){} return; }
+  if(mp.regPeer) return;
+  mpStartReg();
+}
+function mpStartReg(){
+  if(mp.board||mp.regPeer||mp.role!=='host'||!window.Peer||mp.leaving||mp.via==='fb') return;
+  let peer;
+  try{ peer=new Peer(MP_PEER); }catch(e){ return; }
+  mp.regPeer=peer;
+  const tok=mp.dirTok||0;
+  let settled=false;
+  const giveUp=setTimeout(()=>{ if(settled||mp.regPeer!==peer||(mp.dirTok||0)!==tok) return; mpReclaim(); }, 8000);
+  peer.on('open', ()=>{
+    if(mp.regPeer!==peer||mp.leaving||(mp.dirTok||0)!==tok) return;
+    let conn;
+    try{ conn=peer.connect(MP_BOARD,{reliable:true,serialization:'json'}); }catch(e){ return; }
+    mp.reg=conn;
+    conn.on('open', ()=>{
+      if((mp.dirTok||0)!==tok) return;
+      settled=true; clearTimeout(giveUp); mp.regTries=0;
+      try{ conn.send(Object.assign({t:'up', id:mp.selfId}, mpOpenCard())); }catch(e){}
+    });
+    conn.on('close', ()=>{ if(mp.reg!==conn) return; if(mp.role==='host'&&!mp.leaving) mpReclaim(); });
+  });
+  peer.on('error', err=>{
+    if(mp.regPeer!==peer) return;
+    if(err&&err.type==='peer-unavailable'&&!settled){ clearTimeout(giveUp); mpDropReg(); mpClaimBoard(); }
+  });
+}
+function mpClaimBoard(){
+  if(mp.board||mp.role!=='host'||!window.Peer||mp.leaving||mp.via==='fb') return;
+  mp.regTries=(mp.regTries||0)+1;
+  if(mp.regTries>6) return;
+  const tok=mp.dirTok||0;
+  let peer;
+  try{ peer=new Peer(MP_BOARD, MP_PEER); }catch(e){ return; }
+  mp.board=peer;
+  peer.on('open', ()=>{ if(mp.board!==peer||(mp.dirTok||0)!==tok) return; mp.regTries=0; mpBoardUpsertSelf(); });
+  peer.on('connection', conn=>{ if(mp.board===peer) mpBoardServe(conn); });
+  peer.on('error', err=>{
+    if(mp.board!==peer) return;
+    if(err&&err.type==='unavailable-id'){
+      mpDropBoard();
+      setTimeout(()=>{ if((mp.dirTok||0)===tok&&mp.role==='host'&&!mp.leaving&&!mp.board) mpStartReg(); }, 200);
+    }
+  });
+}
+function mpReclaim(){
+  if(mp.role!=='host'||mp.leaving){ mpDropReg(); return; }
+  mp.regTries=(mp.regTries||0)+1;
+  if(mp.regTries>6){ mpDropReg(); return; }
+  const tok=mp.dirTok||0;
+  mpDropReg();
+  setTimeout(()=>{ if((mp.dirTok||0)===tok&&mp.role==='host'&&!mp.leaving) mpStartReg(); }, 300+Math.random()*500);
+}
+function mpMapLabel(id){
+  const L=typeof LEVELS!=='undefined'&&LEVELS[id];
+  return (L&&L.name)||'RACE';
+}
+function mpPaintOpen(games){
+  const host=$('mpopens'); if(!host) return;
+  if(!games){
+    if(host.dataset.sig==='look') return;
+    host.dataset.sig='look'; host.innerHTML='';
+    const p=document.createElement('p'); p.className='mpnote'; p.textContent='Looking for open games...';
+    host.appendChild(p); return;
+  }
+  const list=(games||[]).filter(g=>g&&g.id&&((g.max|0)<=0||(g.players|0)<(g.max|0))).slice(0,12);
+  const sig=list.map(g=>g.id+'|'+(g.players|0)+'|'+(g.max|0)+'|'+mpMapLabel(g.map)+'|'+mpOpenLabel(g.id,g.name)).join(';');
+  if(host.dataset.sig===sig) return;
+  host.dataset.sig=sig; host.innerHTML='';
+  if(!list.length){
+    const p=document.createElement('p'); p.className='mpnote'; p.textContent='No open games right now.';
+    host.appendChild(p); return;
+  }
+  for(const g of list){
+    const b=document.createElement('button');
+    b.type='button'; b.className='mpopen';
+    b.innerHTML='<b>'+mpEsc(mpMapLabel(g.map))+'</b><span>'+mpEsc(mpOpenLabel(g.id,g.name))+'</span><span>'+(g.players|0)+'/'+(g.max|0)+'</span>';
+    b.addEventListener('click', ()=>{ mp.listJoin=true; $('mpcodein').value=g.id; mpJoin(); });
+    host.appendChild(b);
+  }
+}
+function mpFinderTry(n){
+  if(!window.Peer){ mpPaintOpen([]); return; }
+  let peer;
+  try{ peer=new Peer(MP_PEER); }catch(e){ mpPaintOpen([]); return; }
+  mp.finderPeer=peer;
+  peer.on('open', ()=>{
+    if(mp.finderPeer!==peer) return;
+    let conn;
+    try{ conn=peer.connect(MP_BOARD,{reliable:true,serialization:'json'}); }catch(e){ return; }
+    mp.finder=conn;
+    mp.finderSlow=setTimeout(()=>{ if(mp.finder===conn) mpPaintOpen([]); }, 5000);
+    conn.on('open', ()=>{
+      if(mp.finder!==conn) return;
+      clearTimeout(mp.finderSlow); mp.finderSlow=0;
+      try{ conn.send({t:'list'}); }catch(e){}
+      mp.finderPoll=setInterval(()=>{ try{ if(mp.finder===conn&&conn.open) conn.send({t:'list'}); }catch(e){} }, 3000);
+    });
+    conn.on('data', msg=>{
+      if(!msg||msg.t!=='games'||mp.finder!==conn) return;
+      const games=[];
+      for(const g of msg.games||[]){
+        const code=mpCodeFromId(g&&g.id);
+        if(code) games.push({id:code, map:g.map, name:g.name, players:g.players|0, max:g.max|0});
+      }
+      mpPaintOpen(games);
+    });
+    conn.on('close', ()=>{ if(mp.finder===conn) mpPaintOpen([]); });
+  });
+  peer.on('error', err=>{
+    if(mp.finderPeer!==peer) return;
+    if(!(err&&err.type==='peer-unavailable')) return;
+    mpStopWatch();
+    const again=n<5 && $('mpjoin') && $('mpjoin').classList.contains('on');
+    if(again) mp.finderSlow=setTimeout(()=>mpFinderTry(n+1), 700);
+    else mpPaintOpen([]);
+  });
+}
+function mpFbTouchOpen(){
+  if(mp.via!=='fb'||mp.role!=='host'||!mp.code||!mpFbOn()) return;
+  const card=mpOpenCard(); card.beat={'.sv':'timestamp'};
+  fetch(mpFbUrl('hvopen/'+mp.code), {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(card)}).catch(()=>{});
+}
+function mpFbWatchOpen(){
+  mpStopWatch();
+  mp.finderOn=true;
+  mpPaintOpen(null);
+  const pull=()=>{
+    if(!mp.finderOn) return;
+    fetch(mpFbUrl('hvopen')).then(r=>{ if(!r.ok) throw new Error('fb'); return r.json(); }).then(data=>{
+      if(!mp.finderOn) return;
+      const now=Date.now(), games=[];
+      if(data&&typeof data==='object'){
+        for(const code of Object.keys(data)){
+          const g=data[code], norm=mpNormCode(code);
+          if(!norm||!g||typeof g.beat!=='number'||now-g.beat>=20000) continue;
+          games.push({id:norm, map:g.map, name:g.name, players:g.players|0, max:g.max|0});
+        }
+      }
+      mpPaintOpen(games);
+    }).catch(()=>{ if(mp.finderOn) mpPaintOpen([]); });
+  };
+  pull();
+  mp.finderPoll=setInterval(pull, 3000);
+}
+function mpWatchOpen(){
+  mpStopWatch();
+  mpPaintOpen(null);
+  if(mpIsIPad()){ if(mpFbOn()) mpFbWatchOpen(); else mpPaintOpen([]); return; }
+  mp.finderOn=true;
+  mpFinderTry(0);
+}
+function mpRewatch(){
+  if($('mpjoin')&&$('mpjoin').classList.contains('on')) mpWatchOpen();
+}
 function mpIsIPad(){
   const ua=navigator.userAgent||'';
   if(/iPhone|iPod/.test(ua)) return false;
@@ -55,6 +294,7 @@ function mpShow(view){
   $('mp').classList.add('show');
   for(const id of ['mphome','mpcreate','mpjoin','mplobby']) $(id).classList.toggle('on',id==='mp'+view);
   $('mptit').textContent=view==='lobby'?'LOBBY':view==='create'?'CREATE RACE':view==='join'?'JOIN RACE':'MULTIPLAYER';
+  if(view==='join') mpWatchOpen(); else mpStopWatch();
 }
 function mpOpenMenu(){
   mp.mapIndex=0;
@@ -85,6 +325,8 @@ function mpNeedPeer(){
 }
 function mpDestroy(){
   mp.leaving=true;
+  mp.dirTok=(mp.dirTok||0)+1;
+  mpDropReg(); mpDropBoard(); mpStopWatch();
   mpFbClose();
   try{ if(mp.conn) mp.conn.close(); }catch(e){}
   for(const p of mp.conns.values()){ try{ p.conn.close(); }catch(e){} }
@@ -124,6 +366,7 @@ function mpPaintLobby(){
   $('mpwait').textContent=mp.racingWait?'Race in progress. Waiting for the next start.':'Waiting for host...';
   $('mpstart').disabled=!mp.ready;
   $('mpstart').classList.toggle('off',!mp.ready);
+  if(mp.role==='host'&&mp.ready) mpPublishOpen();
 }
 function mpNote(text){
   mp.note=text||'';
@@ -266,7 +509,7 @@ function mpDrop(id){
   mp.remotes.delete(id);
   if(mp.role==='host'&&mp.peer&&!mp.leaving){
     try{ mpBroadcast({t:'roster',players:mpRosterData(),map:mpMapId(),max:mp.max}); }catch(e){}
-    if(mp.phase==='lobby') mpPaintLobby();
+    if(mp.phase==='lobby') mpPaintLobby(); else mpPublishOpen();
   }
 }
 function mpHostGone(){
@@ -289,7 +532,7 @@ function mpWireConn(conn,isHostSide){
         mp.conns.set(conn.peer,rec); mp.roster.push({id:conn.peer,name,slot,host:false});
         try{ conn.send({t:'welcome',slot,code:mp.code,map:mpMapId(),max:mp.max,players:mpRosterData(),racing:mpRacing()}); }catch(e){}
         mpBroadcast({t:'roster',players:mpRosterData(),map:mpMapId(),max:mp.max});
-        if(mp.phase==='lobby') mpPaintLobby();
+        if(mp.phase==='lobby') mpPaintLobby(); else mpPublishOpen();
         return;
       }
       if(isHostSide&&msg&&msg.t==='st'){
@@ -315,7 +558,7 @@ function mpOpenPeer(id,onOpen){
   peer.on('open',pid=>{ mp.selfId=pid; finish(null,pid); });
   peer.on('error',err=>{
     const type=err&&err.type;
-    if(type==='peer-unavailable'){ mp.dropReason='missing'; mpFail('mpjoinstat','No room with that code.'); try{ if(mp.conn) mp.conn.close(); }catch(e){} return; }
+    if(type==='peer-unavailable'){ mp.dropReason='missing'; mpFail('mpjoinstat',mp.fromList?'That game is no longer open.':'No room with that code.'); try{ if(mp.conn) mp.conn.close(); }catch(e){} mpRewatch(); return; }
     if(type==='network'&&mp.ready){ mpNote('Connection trouble. Still racing.'); return; }
     if(type==='unavailable-id'||type==='invalid-id'||!mp.ready) finish(err||new Error('peer'));
   });
@@ -348,19 +591,20 @@ function mpCreate(){
 function mpJoin(){
   if(mpIsIPad()){ mpFbJoin(); return; }
   if(!mpNeedPeer()){ mpFail('mpjoinstat','Multiplayer is still loading. Check the internet and try again.'); return; }
+  const fromList=!!mp.listJoin; mp.listJoin=false; mp.fromList=fromList;
   const code=mpNormCode($('mpcodein').value);
-  if(!code){ mpFail('mpjoinstat','Enter a room code like CLANK-4821.'); return; }
+  if(!code){ mpFail('mpjoinstat','Enter a room code like CLANK-4821.'); mpRewatch(); return; }
   mpRemember($('mpnamej').value); mp.role='client'; mp.code=code; mp.hostPeer=mpPeerId(code); mp.dropReason='';
-  mpFail('mpjoinstat','Joining '+code+'...');
+  mpFail('mpjoinstat',fromList?'Joining...':'Joining '+code+'...');
   $('mpdojoin').disabled=true;
   mpOpenPeer(null,(err)=>{
     $('mpdojoin').disabled=false;
-    if(err){ mpFail('mpjoinstat','Could not reach the connection service.'); mp.role=''; mpDestroy(); return; }
+    if(err){ mpFail('mpjoinstat','Could not reach the connection service.'); mp.role=''; mpDestroy(); mpRewatch(); return; }
     mpHideSecret();
     let conn; try{ conn=mp.peer.connect(mp.hostPeer,{reliable:true,serialization:'json'}); }
-    catch(e){ mpFail('mpjoinstat','Could not open a connection.'); return; }
+    catch(e){ mpFail('mpjoinstat','Could not open a connection.'); mpRewatch(); return; }
     mp.conn=conn;
-    const slow=setTimeout(()=>{ if(mp.phase!=='lobby'){ mp.dropReason='missing'; mpFail('mpjoinstat','No room with that code.'); try{ conn.close(); }catch(e){} } },10000);
+    const slow=setTimeout(()=>{ if(mp.phase!=='lobby'){ mp.dropReason='missing'; mpFail('mpjoinstat',fromList?'That game is no longer open.':'No room with that code.'); try{ conn.close(); }catch(e){} mpRewatch(); } },10000);
     conn.on('open',()=>{ try{ conn.send({t:'hello',name:mpPublicName()}); }catch(e){} clearTimeout(slow); });
     mpWireConn(conn,false);
   });
@@ -523,6 +767,7 @@ function mpFbClose(){
   mp.fbSnap=null; mp.fbSig='';
   if(!code||!id||!mpFbOn()) return;
   mpFbSend(host?code:(code+'/players/'+id), 'DELETE').catch(()=>{});
+  if(host) fetch(mpFbUrl('hvopen/'+code), {method:'DELETE'}).catch(()=>{});
   if(!host) mpFbSend(code+'/cars/'+id, 'DELETE').catch(()=>{});
 }
 function mpFbFresh(p, now){ return !!(p&&typeof p.beat==='number'&&now-p.beat<20000); }
@@ -557,7 +802,7 @@ function mpFbSync(){
   if(sig!==mp.fbSig){
     mp.fbSig=sig;
     if(mp.phase==='lobby') mpApplyRoster(list, meta.map);
-    else mp.roster=list.map(p=>({id:p.id,name:mpClean(p.name),slot:p.slot|0,host:!!p.host}));
+    else { mp.roster=list.map(p=>({id:p.id,name:mpClean(p.name),slot:p.slot|0,host:!!p.host})); if(mp.role==='host') mpPublishOpen(); }
   }
   if(mp.fbHold&&meta.phase==='lobby') mp.fbHold=false;
   if(!mp.fbHold&&meta.phase==='race'&&meta.map&&meta.at&&!(mp.phase==='race'&&mp.goAt===meta.at)) mpBeginRace(meta.map, meta.at);
@@ -585,12 +830,14 @@ function mpFbListen(code){
   mp.fbTimer=setInterval(()=>{
     if(mp.via!=='fb'||!mp.code||!mp.fbId) return;
     mpFbSend(mp.code+'/players/'+mp.fbId+'/beat', 'PUT', {'.sv':'timestamp'}).catch(()=>{});
+    if(mp.role==='host') mpFbTouchOpen();
   }, 3000);
 }
 function mpFbFail(el, text){
   if($(el==='create'?'mpdocreate':'mpdojoin')) $(el==='create'?'mpdocreate':'mpdojoin').disabled=false;
   mpFail(el==='create'?'mpcreatestat':'mpjoinstat', text);
   mp.role=''; mp.phase='off'; mpDestroy();
+  if(el==='join') mpRewatch();
 }
 function mpFbCreate(){
   if(!mpFbOn()){ mpFail('mpcreatestat','This iPad needs the Firebase room link.'); return; }
@@ -621,15 +868,16 @@ function mpFbCreate(){
 }
 function mpFbJoin(){
   if(!mpFbOn()){ mpFail('mpjoinstat','This iPad needs the Firebase room link.'); return; }
+  const fromList=!!mp.listJoin; mp.listJoin=false;
   const code=mpNormCode($('mpcodein').value);
-  if(!code){ mpFail('mpjoinstat','Enter a room code like CLANK-4821.'); return; }
+  if(!code){ mpFail('mpjoinstat','Enter a room code like CLANK-4821.'); mpRewatch(); return; }
   mpDestroy();
   mpRemember($('mpnamej').value); mpHideSecret();
   mp.role='client'; mp.via='fb'; mp.code=code; mpFbSelf();
-  mpFail('mpjoinstat','Joining '+code+'...'); $('mpdojoin').disabled=true;
+  mpFail('mpjoinstat',fromList?'Joining...':'Joining '+code+'...'); $('mpdojoin').disabled=true;
   fetch(mpFbUrl('hvrooms/'+code)).then(r=>{ if(!r.ok) throw new Error('fb'); return r.json(); }).then(cur=>{
     const now=Date.now();
-    if(!cur||!cur.meta||!cur.players||!cur.players[cur.meta.host]||!mpFbFresh(cur.players[cur.meta.host], now)){ mpFbFail('join','No room with that code.'); return; }
+    if(!cur||!cur.meta||!cur.players||!cur.players[cur.meta.host]||!mpFbFresh(cur.players[cur.meta.host], now)){ mpFbFail('join',fromList?'That game is no longer open.':'No room with that code.'); return; }
     const players=cur.players, used=new Set(); let n=0;
     for(const id of Object.keys(players)){ if(!mpFbFresh(players[id], now)) continue; n++; used.add(players[id].slot|0); }
     mp.max=cur.meta.max|0||4;

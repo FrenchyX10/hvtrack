@@ -13,6 +13,13 @@
           }
         }
       }
+    },
+    "hvopen": {
+      ".read": true,
+      "$code": {
+        ".write": true,
+        ".validate": "!newData.exists() || ($code.matches(/^CLANK-[0-9]{4}$/) && newData.hasChildren(['map','name','players','max','beat']) && newData.child('map').isString() && newData.child('map').val().length < 40 && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('players').isNumber() && newData.child('players').val() >= 0 && newData.child('players').val() <= 8 && newData.child('max').isNumber() && newData.child('max').val() >= 2 && newData.child('max').val() <= 8 && newData.child('beat').isNumber())"
+      }
     }
   }
 }
