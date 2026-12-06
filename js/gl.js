@@ -207,6 +207,7 @@ let terrainGL=null, decorGL=null, waterGL=null, marksGL=null, glowGL=null, colli
 let dynGL={};
 const RACER_COLORS=[[.82,.09,.08],[.15,.38,.88],[.95,.78,.10],[.20,.68,.25],[.62,.25,.78],[.95,.50,.10],[.05,.72,.78],[.93,.28,.52]];   // player first; the last two are extra multiplayer colours (solo still uses the first six)
 const carGLs=RACER_COLORS.map(c=>buildCarMesh(c).upload(gl));
+const f80GL=buildF80Mesh().upload(gl);
 const wheelGL=buildWheelMesh().upload(gl);
 // dynamic meshes: blob shadow (5x5 grid draped on terrain) and the night headlight cone
 const shadowBufs={pb:gl.createBuffer(),nb:gl.createBuffer(),cb:gl.createBuffer(),count:0};

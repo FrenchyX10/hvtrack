@@ -18,5 +18,33 @@ function buildCarMesh(body){
   m.em=false;
   return m;
 }
+// Multiplayer F80 body only. Same wheel anchors as the buggy, and no badges.
+function buildF80Mesh(){
+  const m=new Mesh(), red=[.77,.05,.06], deep=[.50,.03,.04], black=[.07,.07,.08], carbon=[.13,.13,.14], glass=[.22,.34,.42];
+  m.box(0,.62,.15,1.55,.36,3.15,red);                  // tub, inside the inner sidewalls
+  m.box(0,.50,1.58,1.40,.20,1.00,red);                 // low nose between the front wheels
+  m.box(0,.40,1.78,1.10,.10,.36,black);                // front intake
+  m.box(0,.36,2.16,1.70,.06,.22,black);                // splitter ahead of the front tires
+  for(const sx of [-1.06,1.06]) m.box(sx,1.10,1.32,.50,.26,.80,red);          // front arches over the tire crowns
+  for(const sx of [-1.12,1.12]) m.box(sx,1.16,-1.22,.52,.36,1.05,deep);       // rear haunches
+  m.box(0,1.00,-1.15,1.20,.16,.90,deep);               // rear deck between the haunches
+  m.box(0,.98,-.05,1.10,.22,1.20,red);                 // cabin
+  m.box(0,.90,-.72,1.20,.18,.70,deep);                 // engine cover
+  m.box(0,.70,-1.55,1.40,.26,.50,red);                 // tail, narrower than the rear tires
+  m.box(0,.34,-2.10,1.35,.08,.30,black);               // diffuser behind the rear tires
+  for(const sx of [-.98,.98]) m.box(sx,.58,.02,.42,.28,1.10,carbon);          // side channels between the axles
+  m.box(0,.36,0,1.50,.06,1.05,black);                  // skirts
+  for(const sx of [-.38,.38]) m.box(sx,1.02,-.45,.08,.16,.70,deep);           // roof buttresses
+  m.box(0,1.58,-1.88,2.20,.07,.38,black);              // rear wing, above the tires
+  for(const sx of [-.42,.42]) m.box(sx,1.32,-1.85,.07,.46,.08,black);
+  for(const sx of [-1.08,1.08]) m.box(sx,1.52,-1.88,.05,.28,.42,black);
+  m.em=true;
+  m.box(0,1.08,.12,.88,.16,.90,glass);                 // closed canopy
+  for(const sx of [-.55,.55]) m.box(sx,.56,2.05,.34,.05,.05,[1,.96,.75]);     // slit headlights
+  m.box(0,.78,-1.82,1.10,.045,.04,[1,.08,.05]);        // tail lamp
+  m.em=false;
+  for(const sx of [-.16,.16]) m.box(sx,.78,-1.86,.16,.12,.12,[.16,.16,.17]);  // center exhausts
+  return m;
+}
 function buildWheelMesh(){ const m=new Mesh(); m.cylX(0,0,0,.62,.6,10,[.1,.1,.1],[.6,.6,.62]); return m; }
 const WHEELS=[[1.1,.62,1.35,true],[-1.1,.62,1.35,true],[1.1,.62,-1.3,false],[-1.1,.62,-1.3,false]];
