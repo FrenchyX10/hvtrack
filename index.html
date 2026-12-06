@@ -711,8 +711,10 @@ function stepCar(dt,ctl,cr){
   else if(nitroOn){
     let drain=NITRO_DRAIN;
     if(!isHuman(cr)){                                                     // a bot burst is paced to last AI_NITRO_TIME, down to the tank it keeps
-      if(!wasNitro){ const D=AID||DIFF, keep=Math.min(cr.nitro, D.nitroKeep||0); cr.nitroRate=Math.max(0,cr.nitro-keep)/AI_NITRO_TIME; }
-      drain=cr.nitroRate||NITRO_DRAIN;
+      if(!wasNitro){ const D=AID||DIFF, keep=Math.min(cr.nitro, D.nitroKeep||0);
+        const secs=typeof AI_NITRO_TIME==='number'&&AI_NITRO_TIME>0?AI_NITRO_TIME:2.3;   // 2.3 if an older cached config.js has not defined it yet
+        cr.nitroRate=Math.max(0,cr.nitro-keep)/secs; }
+      drain=cr.nitroRate>0?cr.nitroRate:NITRO_DRAIN;
     }
     cr.nitro=Math.max(0,cr.nitro-drain*dt); cr.nitroWait=nitroWait; if(NITRO_LOCKOUT) cr.nitroLock=true; if(cr.nitro<=0) cr.nitroSpent=true;
   }
