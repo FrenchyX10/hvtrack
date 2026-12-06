@@ -433,6 +433,7 @@
   .mpmaxes{display:flex;gap:var(--u6)}
   .mpmax{flex:1;min-height:48px;background:#0c1330;border:var(--u2) solid #3a4a7c;color:#c4cde6;font-family:var(--display);font-size:calc(var(--u)*18);cursor:pointer;touch-action:manipulation}
   .mpmax.on{border-color:var(--gold);color:var(--gold);background:rgba(255,212,0,.12)}
+  .mpmax.mpwide{font-size:calc(var(--u)*13);letter-spacing:.5px;padding:0 4px}
   .mpstat{min-height:calc(var(--u)*18);font-size:calc(var(--u)*13);font-weight:700;color:#ffb040;text-align:center}
   .mpcode{font-family:var(--display);font-weight:400;font-size:clamp(28px,calc(var(--u)*40),52px);letter-spacing:var(--u2);text-align:center;user-select:all;-webkit-user-select:all;background:var(--goldtxt);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(var(--u2) var(--u2) 0 #a00)}
   .mpmeta{text-align:center;font-size:calc(var(--u)*14);font-weight:700;letter-spacing:var(--u);color:var(--ink)}
@@ -522,6 +523,10 @@
       <p class="mpnote">Every track is open here.</p>
     </div>
     <div class="mpfield"><span>MAX PLAYERS</span><div class="mpmaxes" id="mpmaxes"></div></div>
+    <div class="mpfield"><span>WHO CAN JOIN</span>
+      <div class="mpmaxes" id="mpjoins"></div>
+      <p class="mpnote" id="mpjoinnote">Only people with the room code can join.</p>
+    </div>
     <button type="button" class="popt" id="mpdocreate">CREATE ROOM</button>
     <button type="button" class="popt" id="mpcreateback">BACK</button>
     <div id="mpcreatestat" class="mpstat" aria-live="polite"></div>
@@ -530,7 +535,7 @@
     <label class="mpfield"><span>PLAYER NAME</span><input id="mpnamej" class="mpin" maxlength="16" autocomplete="nickname" autocapitalize="words" enterkeyhint="next"></label>
     <div class="mpfield"><span>OPEN GAMES</span>
       <div id="mpopens" aria-live="polite"></div>
-      <p class="mpnote">No room code needed. Tap a game to join.</p>
+      <p class="mpnote">Free to join games show up here. A code only game needs the room code.</p>
     </div>
     <label class="mpfield"><span>ROOM CODE</span><input id="mpcodein" class="mpin" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="CLANK-4821"></label>
     <button type="button" class="popt" id="mpdojoin">JOIN</button>

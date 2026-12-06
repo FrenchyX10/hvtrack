@@ -6,7 +6,7 @@ const MP_CAPS=[2,3,4,6,8];
 const MP_GRID=[[0,0],[-12,10],[-12,-10],[-22,10],[-22,-10],[-32,10],[-32,-10],[-42,0]];
 const MP_PEER={host:'0.peerjs.com',port:443,path:'/',secure:true,debug:0,
   config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
-const mp={phase:'off',role:'',goAt:0,slot:0,max:4,mapIndex:0,code:'',name:'',shown:'',ready:false,hostDead:false,
+const mp={phase:'off',role:'',goAt:0,slot:0,max:4,mapIndex:0,code:'',name:'',shown:'',listed:false,ready:false,hostDead:false,
   peer:null,conn:null,leaving:false,acc:0,sendNow:false,diffHold:null,errOnce:0,note:'',
   roster:[],conns:new Map(),remotes:new Map(),tags:[]};
 
@@ -121,8 +121,14 @@ function mpBoardUpsertSelf(){
   mp.boardGames.set(mp.selfId, {id:mp.selfId, map:card.map, name:card.name, players:card.players, max:card.max, conn:null});
   mpBoardBroadcast();
 }
+function mpHideOpen(){
+  mpDropReg();
+  if(mp.board&&mp.boardGames&&mp.selfId&&mp.boardGames.has(mp.selfId)){ mp.boardGames.delete(mp.selfId); mpBoardBroadcast(); }
+  if(mp.via==='fb'&&mp.code&&mpFbOn()) fetch(mpFbUrl('hvopen/'+mp.code), {method:'DELETE'}).catch(()=>{});
+}
 function mpPublishOpen(){
   if(mp.role!=='host'||mp.leaving||!mp.ready||!mp.code) return;
+  if(!mp.listed){ mpHideOpen(); return; }
   if(mp.via==='fb'){ mpFbTouchOpen(); return; }
   if(!window.Peer) return;
   if(mp.board){ mpBoardUpsertSelf(); return; }
@@ -248,6 +254,7 @@ function mpFinderTry(n){
 }
 function mpFbTouchOpen(){
   if(mp.via!=='fb'||mp.role!=='host'||!mp.code||!mpFbOn()) return;
+  if(!mp.listed){ fetch(mpFbUrl('hvopen/'+mp.code), {method:'DELETE'}).catch(()=>{}); return; }
   const card=mpOpenCard(); card.beat={'.sv':'timestamp'};
   fetch(mpFbUrl('hvopen/'+mp.code), {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(card)}).catch(()=>{});
 }
@@ -300,7 +307,7 @@ function mpOpenMenu(){
   mp.mapIndex=0;
   mp.name=mpDefaultName();
   $('mpnamec').value=mp.name; $('mpnamej').value=mp.name;
-  mpPaintMap(); mpPaintMax();
+  mpPaintMap(); mpPaintMax(); mpPaintJoinMode();
   $('mpcreatestat').textContent=''; $('mpjoinstat').textContent='';
   mpShow('home');
 }
@@ -316,6 +323,19 @@ function mpPaintMax(){
       b.addEventListener('click',()=>{ mp.max=n; mpPaintMax(); mpFbHostMeta(); }); host.appendChild(b); }
   }
   for(const b of host.children) b.classList.toggle('on',+b.dataset.n===mp.max);
+}
+function mpPaintJoinMode(){
+  const host=$('mpjoins'); if(!host) return;
+  if(!host.childElementCount){
+    for(const mode of [['code','CODE ONLY'],['free','FREE TO JOIN']]){
+      const b=document.createElement('button'); b.type='button'; b.className='mpmax mpwide'; b.textContent=mode[1]; b.dataset.mode=mode[0];
+      b.addEventListener('click',()=>{ mp.listed=mode[0]==='free'; mpPaintJoinMode(); });
+      host.appendChild(b);
+    }
+  }
+  for(const b of host.children) b.classList.toggle('on',(b.dataset.mode==='free')===!!mp.listed);
+  const note=$('mpjoinnote');
+  if(note) note.textContent=mp.listed?'Anyone can see this game and tap to join.':'Only people with the room code can join.';
 }
 function mpFail(el,text){ if($(el)) $(el).textContent=text||''; }
 
@@ -350,8 +370,9 @@ function mpApplyRoster(list,mapId){
 }
 function mpPaintLobby(){
   const id=mpMapId(), L=LEVELS[id], cap=mp.max, n=mp.roster.length;
+  const how=mp.role==='host'?(mp.listed?' &nbsp;&middot;&nbsp; FREE TO JOIN':' &nbsp;&middot;&nbsp; CODE ONLY'):'';
   $('mpcode').textContent=mp.code||'';
-  $('mpmeta').innerHTML='<b>'+mpEsc(L?L.name:id)+'</b> &nbsp;&middot;&nbsp; '+n+' / '+cap+' RACERS';
+  $('mpmeta').innerHTML='<b>'+mpEsc(L?L.name:id)+'</b> &nbsp;&middot;&nbsp; '+n+' / '+cap+' RACERS'+how;
   const host=$('mpplist'); host.innerHTML='';
   const rows=mp.roster.slice().sort((a,b)=>a.slot-b.slot);
   for(const p of rows){
@@ -915,7 +936,7 @@ try{
   const mpOpenResultsSolo=openResults;
   openResults=function(){ if(mpRacing()){ mpShowPodium(); return; } mpOpenResultsSolo(); };
   $('mmp').addEventListener('click',e=>{ e.stopPropagation(); mpOpenMenu(); });
-  $('mpcreatebtn').addEventListener('click',()=>{ mpPaintMap(); mpPaintMax(); $('mpnamec').value=mp.name||mpDefaultName(); mpFail('mpcreatestat',''); mpShow('create'); });
+  $('mpcreatebtn').addEventListener('click',()=>{ mpPaintMap(); mpPaintMax(); mpPaintJoinMode(); $('mpnamec').value=mp.name||mpDefaultName(); mpFail('mpcreatestat',''); mpShow('create'); });
   $('mpjoinbtn').addEventListener('click',()=>{ $('mpnamej').value=mp.name||mpDefaultName(); mpFail('mpjoinstat',''); mpShow('join'); });
   $('mpbacksolo').addEventListener('click',mpExitSolo);
   $('mpcreateback').addEventListener('click',()=>{ mp.tok=(mp.tok||0)+1; mpDestroy(); mp.role=''; mp.phase='off'; $('mpdocreate').disabled=false; mpShow('home'); });
