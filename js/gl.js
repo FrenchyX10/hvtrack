@@ -210,6 +210,13 @@ const carGLs=RACER_COLORS.map(c=>buildCarMesh(c).upload(gl));
 const f80GL=buildF80Mesh().upload(gl);
 const wheelGL=buildWheelMesh().upload(gl);
 const f80WheelGL=buildF80WheelMesh().upload(gl);
+function buildCoinMesh(){
+  const m=new Mesh();
+  m.em=true;
+  m.cylX(0,0,0,.62,.12,14,[1,.78,.08],[1,.96,.5]);
+  return m;
+}
+const coinGL=buildCoinMesh().upload(gl);
 // dynamic meshes: blob shadow (5x5 grid draped on terrain) and the night headlight cone
 const shadowBufs={pb:gl.createBuffer(),nb:gl.createBuffer(),cb:gl.createBuffer(),count:0};
 const lightBufs={pb:gl.createBuffer(),nb:gl.createBuffer(),cb:gl.createBuffer(),count:0};

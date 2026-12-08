@@ -4,7 +4,7 @@
 // cleared on (an index into DIFFICULTY_ORDER), `unlockAll` is the Unlock All Tracks button. Binds of actions that are missing keep the defaults.
 // With COOKIE_WARNING nothing is created or written until the player says yes (`consent`, askSaving in menu.js); until then SAVE lives only in memory.
 const SAVE_DB='clanker_racing', SAVE_STORE='save', SAVE_KEY='game';
-const SAVE={beaten:{},unlockAll:false,difficulty:null,mouseRace:false,binds:null,consent:false};
+const SAVE={beaten:{},unlockAll:false,difficulty:null,mouseRace:false,binds:null,consent:false,coins:0};
 let saveDb=null, saveFailed=false;                    // saveFailed: this browser cannot store anything (the settings screen says so)
 let saveAsked=false;                                  // the player was asked this session (a no is not stored anywhere, so the next session asks again)
 let saveDue=false;                                    // a track was cleared this session: ask on the way back to the menu

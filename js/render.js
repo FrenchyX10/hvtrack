@@ -135,6 +135,7 @@ function render(){
     for(const c of [car,...AIS]) if(c.wreckT<=0){ const hx=Math.sin(c.yaw), hz=Math.cos(c.yaw); for(const o of CAR_DISCS) drawMesh(carDiscGL,M4.translate(c.x+hx*o,c.y,c.z+hz*o),.4); }
     gl.depthMask(true); gl.disable(gl.BLEND);
   }
+  if(typeof drawRaceCoin==='function') drawRaceCoin();
   if(T.firelight) gl.uniform3fv(loc.uAmb,T.amb); drawParts(view,vp);
   for(const a of [aPos,aNor,aCol]) gl.disableVertexAttribArray(a);
   drawUnderwater(view,T);

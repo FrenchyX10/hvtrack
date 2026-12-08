@@ -421,7 +421,8 @@ function mpClearFloats(){
 }
 function mpBeginRace(mapId,goAt){
   if(!LEVELS[mapId]){ mpNote('That map is not in this build.'); return; }
-  mp.phase='race'; mp.goAt=goAt; mp.racingWait=false; mp.hostDead=false; mp.sendNow=true; mp.acc=0;
+  if(mp.goAt===goAt&&(mp.phase==='race'||mp.phase==='podium')) return;
+  mp.phase='race'; mp.goAt=goAt; mp.racingWait=false; mp.hostDead=false; mp.sendNow=true; mp.acc=0; mp.specFor=0; mp.watchName='';
   for(const r of mp.remotes.values()){ r.buf.length=0; r.off=null; r.fin=false; r.finT=0; r.prog=0; r.nitro=false; }
   $('mp').classList.remove('show'); $('mppod').classList.remove('show');
   document.documentElement.classList.add('mprace');
@@ -464,7 +465,11 @@ function mpIngest(msg){
     uy:num(msg.uy,prev?prev.uy:1), uz:num(msg.uz,prev?prev.uz:0),
     st:num(msg.st,prev?prev.st:0), sp:num(msg.sp,prev?prev.sp:0), n:msg.n?1:0, w:msg.w?1:0});
   if(r.buf.length>16) r.buf.shift();
-  r.prog=+msg.p||0; r.lap=msg.lap||1; r.fin=!!msg.fin; r.finT=+msg.ft||0; r.nitro=!!msg.n;
+  if(msg.p!=null&&Number.isFinite(+msg.p)) r.prog=+msg.p;
+  if(msg.lap!=null) r.lap=+msg.lap||1;
+  if(msg.fin!=null) r.fin=!!msg.fin;
+  if(msg.ft!=null&&Number.isFinite(+msg.ft)) r.finT=+msg.ft;
+  r.nitro=!!msg.n;
 }
 function mpBlend(buf,now){
   if(!buf.length) return null;
@@ -504,17 +509,42 @@ function mpSend(){
     else if(mp.conn) mp.conn.send(st);
   }catch(e){}
 }
+function mpDone(fin,prog,finT){
+  const laps=typeof TOTAL_LAPS==='number'?TOTAL_LAPS:3;
+  return !!fin||((+prog||0)>=laps-1e-4&&(+finT||0)>0);
+}
 function mpOrder(){
   let prog=0; try{ prog=playerProg(); }catch(e){}
-  const rows=[{name:mpPublicName(),slot:mp.slot|0,prog,fin:race.state==='finished',finT:race.finishT||0,self:true}];
-  for(const r of mp.remotes.values()) rows.push({name:r.name,slot:r.slot|0,prog:r.prog||0,fin:!!r.fin,finT:r.finT||0,self:false});
+  const rows=[{name:mpPublicName(),slot:mp.slot|0,prog,fin:mpDone(race.state==='finished',prog,race.finishT),finT:race.finishT||0,self:true}];
+  for(const r of mp.remotes.values()) rows.push({name:r.name,slot:r.slot|0,prog:r.prog||0,fin:mpDone(r.fin,r.prog,r.finT),finT:r.finT||0,self:false});
   rows.sort((a,b)=>{
     if(a.fin!==b.fin) return a.fin?-1:1;
-    if(a.fin&&b.fin&&a.finT!==b.finT) return a.finT-b.finT;
+    if(a.fin&&b.fin&&a.finT>0&&b.finT>0&&a.finT!==b.finT) return a.finT-b.finT;
     if(a.prog!==b.prog) return b.prog-a.prog;
     return a.slot-b.slot;
   });
   return rows;
+}
+function mpPlace(){
+  const rows=mpOrder(), me=rows.findIndex(r=>r.self);
+  return me>=0?me+1:1;
+}
+function mpStillRacing(){
+  for(const r of mp.remotes.values()) if(!mpDone(r.fin,r.prog,r.finT)) return true;
+  return false;
+}
+function mpSpectateTarget(){
+  if(!mpRacing()||race.state!=='finished'||mp.phase==='podium') return null;
+  const now=performance.now();
+  let best=null, bestP=-1, name='';
+  for(const r of mp.remotes.values()){
+    if(mpDone(r.fin,r.prog,r.finT)) continue;
+    const s=mpPose(r,now); if(!s) continue;
+    const p=r.prog||0;
+    if(p>=bestP){ bestP=p; best=s; name=r.name||''; }
+  }
+  mp.watchName=name;
+  return best;
 }
 function mpNitroFx(){
   const now=performance.now();
@@ -714,7 +744,11 @@ function mpTick(dt){
   try{
     if(!mpRacing()) return;
     if(race.state==='countdown'&&mp.goAt){ const real=(mp.goAt-Date.now())/1000; if(real>3.2) race.countdown=3.2; }
-    const rows=mpOrder(), me=rows.findIndex(r=>r.self); if(me>=0) race.place=me+1;
+    race.place=mpPlace();
+    if(race.state==='finished'&&mp.phase==='race'){
+      if(mpStillRacing()) mp.specFor=(mp.specFor||0)+dt;
+      else if(!(race.resT>0)&&!$('mppod').classList.contains('show')) race.resT=RESULTS_DELAY;
+    }
     mp.acc+=dt; if(mp.sendNow||mp.acc>=0.05){ mp.acc=0; mp.sendNow=false; mpSend(); }
     if((mp.fx=(mp.fx||0)+1)%2===0) mpNitroFx();
   }catch(err){ if(!mp.errOnce){ mp.errOnce=1; console.warn('multiplayer',err); } }
@@ -726,8 +760,9 @@ function mpDrawRemotes(drawCar){
     for(const r of mp.remotes.values()){
       const s=mpPose(r,now); if(!s) continue;
       const c=r.vis; c.x=s.x; c.y=s.y; c.z=s.z; c.yaw=s.yaw; c.ux=s.ux; c.uy=s.uy; c.uz=s.uz; c.steer=s.st; c.spin=s.sp; c.nitroOn=!!s.n; c.wreckT=s.w?1:0;
-      if(s.w||Math.hypot(c.x-car.x,c.z-car.z)>700) continue;
-      if(Math.hypot(c.x-car.x,c.z-car.z)<220){
+      const ax=race.state==='finished'?cam.pos[0]:car.x, az=race.state==='finished'?cam.pos[2]:car.z;
+      if(s.w||Math.hypot(c.x-ax,c.z-az)>700) continue;
+      if(Math.hypot(c.x-ax,c.z-az)<220){
         gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
         updateShadow(c); drawMesh(shadowBufs,M4.ident(),0.38);
         gl.depthMask(true); gl.disable(gl.BLEND);
@@ -864,7 +899,7 @@ function mpFbSync(){
     else { mp.roster=list.map(p=>({id:p.id,name:mpClean(p.name),slot:p.slot|0,host:!!p.host})); if(mp.role==='host') mpPublishOpen(); }
   }
   if(mp.fbHold&&meta.phase==='lobby') mp.fbHold=false;
-  if(!mp.fbHold&&meta.phase==='race'&&meta.map&&meta.at&&!(mp.phase==='race'&&mp.goAt===meta.at)) mpBeginRace(meta.map, meta.at);
+  if(!mp.fbHold&&meta.phase==='race'&&meta.map&&meta.at&&!(mp.goAt===meta.at&&(mp.phase==='race'||mp.phase==='podium'))) mpBeginRace(meta.map, meta.at);
   else if(meta.phase==='lobby'&&(mp.phase==='race'||mp.phase==='podium')) mpToLobby();
   const cars=snap.cars||{};
   if(mpRacing()){
@@ -972,7 +1007,7 @@ try{
     ],closeScreen);
   };
   const mpOpenResultsSolo=openResults;
-  openResults=function(){ if(mpRacing()){ mpShowPodium(); return; } mpOpenResultsSolo(); };
+  openResults=function(){ if(mpRacing()){ if(mpStillRacing()){ race.resT=0; return; } mpShowPodium(); return; } mpOpenResultsSolo(); };
   $('mmp').addEventListener('click',e=>{ e.stopPropagation(); mpOpenMenu(); });
   $('mpcreatebtn').addEventListener('click',()=>{ mpPaintMap(); mpPaintMax(); mpPaintJoinMode(); $('mpnamec').value=mp.name||mpDefaultName(); mpFail('mpcreatestat',''); mpShow('create'); });
   $('mpjoinbtn').addEventListener('click',()=>{ $('mpnamej').value=mp.name||mpDefaultName(); mpFail('mpjoinstat',''); mpShow('join'); });

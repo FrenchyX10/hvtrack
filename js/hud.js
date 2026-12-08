@@ -81,6 +81,10 @@ function drawMini(){
   const cx=clamp(X(car.x),6,MS-6), cz=clamp(Z(car.z),6,MS-6), fx=Math.sin(car.yaw), fz=Math.cos(car.yaw);
   mctx.fillStyle=car.wreckT>0?'#777':'#ff2a20'; mctx.strokeStyle='#fff'; mctx.lineWidth=2;
   mctx.beginPath(); mctx.moveTo(cx+fx*8,cz+fz*8); mctx.lineTo(cx-fx*5+fz*5,cz-fz*5-fx*5); mctx.lineTo(cx-fx*5-fz*5,cz-fz*5+fx*5); mctx.closePath(); mctx.fill(); mctx.stroke();
+  if(typeof coin!=='undefined'&&coin){
+    mctx.fillStyle='#ffd400'; mctx.strokeStyle='#000'; mctx.lineWidth=1.5;
+    mctx.beginPath(); mctx.arc(clamp(X(coin.x),4,MS-4),clamp(Z(coin.z),4,MS-4),4.2,0,7); mctx.fill(); mctx.stroke();
+  }
 }
 const WRECK_MESSAGES=[   // shown under REKT; one is picked per wreck
   'GOTTA BE MORE CAREFUL!',
@@ -107,7 +111,7 @@ const SHOCK_WRECK_MESSAGES=[   // same, when the wreck came from an electric sho
   'THAT WAS NOT A GROUNDED DECISION.'];
 let wreckMsg='', wasWrecked=false;
 function updateHud(spd){
-  elTL.innerHTML=DIFF.explore?'EXPLORATION MODE':'LAP '+Math.min(race.lap,TOTAL_LAPS)+'/'+TOTAL_LAPS+'<br>TIME '+fmt(race.state==='finished'?race.finishT:race.t);
+  elTL.innerHTML=(DIFF.explore?'EXPLORATION MODE':'LAP '+Math.min(race.lap,TOTAL_LAPS)+'/'+TOTAL_LAPS+'<br>TIME '+fmt(race.state==='finished'?race.finishT:race.t))+'<br><span style="color:#ffd400">COINS '+(SAVE.coins|0)+'</span>';
   drawMini();
   if(race.popT>0){ const [p1,p2]=race.popText.split('\n');
     elPop.innerHTML=p2?p1+'<br><span style="color:#fff;font-size:.65em">'+p2+'</span>':p1; elPop.style.color=race.popBad?'#ff6050':'#7dff7d'; elPop.style.opacity=Math.min(1,race.popT*2); }
@@ -128,7 +132,13 @@ function updateHud(spd){
   else if(car.wreckT>0){ m='REKT'; s=wreckMsg; }
   else if(race.state==='race'&&race.goFlash>0){ m='GO!'; }
   else if(race.state==='race'&&race.t<1.0){ m=startMsg; }
-  else if(race.state==='finished'){ m=race.place===1?"YOU'RE WINNER !":'FINISHED IN '+placeName(race.place)+' PLACE!'; s='Time '+fmt(race.finishT)+(race.best!==null?'  -  Best lap '+fmt(race.best):''); }
+  else if(race.state==='finished'){
+    const watching=typeof mpSpectateTarget==='function'&&mpSpectateTarget();
+    const placeLine=race.place===1?"YOU'RE WINNER !":'FINISHED IN '+placeName(race.place)+' PLACE!';
+    const timeLine='Time '+fmt(race.finishT)+(race.best!==null?'  -  Best lap '+fmt(race.best):'');
+    if(watching&&(mp.specFor||0)>=2.6){ m=''; s='SPECTATING '+(mp.watchName||''); }
+    else { m=placeLine; s=watching?'SPECTATING '+(mp.watchName||'')+'   '+timeLine:timeLine; }
+  }
   if(HOLD||uiTop()==='results'){ m=''; s=''; }
   if(SAVE.mouseRace) $('msteer').style.left=(50+mouseSteer()*50)+'%';
   elMsg.textContent=m; elMsg.classList.toggle('long',m.length>12); elSub.textContent=s; tutHud(); touchHud();

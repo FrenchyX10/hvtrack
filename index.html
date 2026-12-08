@@ -868,6 +868,7 @@ function carMatrix(c){
 // ---------- race state ----------
 const race={state:'menu',t:0,countdown:3,lap:1,next:0,lapStart:0,best:null,finishT:0,goFlash:0,place:0,
   popText:'',popT:0,popBad:false,missCool:0,backT:0,wrongWay:false};
+let coin=null, coinWait=8;
 function setPop(text,bad){ race.popText=text; race.popBad=!!bad; race.popT=2.4; }
 // the opponents' settings for this race (AID): the difficulty (exploration: easy's, for ?ai), with the level's own adjustments on top (LV.ai, LEVEL_AI_MULTIPLIERS in config.js),
 // plus harderTurns on the first played level (FIRST_LEVEL_EASIER, firstLevel in tutorial.js)
@@ -898,6 +899,7 @@ function startRace(){
   lowgCaps();                                                           // (low gravity: the same)
   if(AI_DRIVE){ const D=AID; Object.assign(car,{def:AI_PLAYER_DEF,offMul:D.offRoad,gripMul:D.roadHold,vmul:1,nitroGo:false,stuck:0,off:0,prog:0}); }   // ?ai: an opponent's settings (see spawnAI)
   cam.yaw=car.yaw; parts.length=0; trails.length=0; fxPrewarm();
+  coin=null; coinWait=6+Math.random()*4;
 }
 // where a respawn puts you: the nearest road position, but never past a checkpoint you haven't passed yet
 function respawnIndex(){
@@ -908,7 +910,7 @@ function respawnIndex(){
   }
   return i;
 }
-function respawn(){ if(AI_DRIVE||race.state==='menu'||race.state==='loading'||race.state==='cutscene'||car.wreckT>0) return; placeCar(respawnIndex()); }
+function respawn(){ if(AI_DRIVE||race.state==='menu'||race.state==='loading'||race.state==='cutscene'||race.state==='finished'||car.wreckT>0) return; placeCar(respawnIndex()); }
 function fmt(t){ const m=Math.floor(t/60), s=t-m*60; return m+':'+(s<10?'0':'')+s.toFixed(2); }
 
 function passGate(k){
@@ -922,7 +924,11 @@ function passGate(k){
   // finish line with every checkpoint passed: lap complete
   if(race.best===null||lt<race.best) race.best=lt;
   race.lapStart=race.t; race.next=0;
-  if(race.lap>=TOTAL_LAPS){ race.state='finished'; race.finishT=race.t; race.place=1+AIS.filter(a=>a.fin).length; car.events.push({t:'finish'}); }
+  if(race.lap>=TOTAL_LAPS){
+    race.state='finished'; race.finishT=race.t; race.place=1+AIS.filter(a=>a.fin).length;
+    if(typeof mpPlace==='function'&&typeof mpRacing==='function'&&mpRacing()) race.place=mpPlace();
+    car.events.push({t:'finish'});
+  }
   else {
     setPop('LAP '+race.lap+' COMPLETE\n'+fmt(lt), false);
     race.lap++; car.events.push({t:'lap',final:race.lap===TOTAL_LAPS});
@@ -1137,26 +1143,78 @@ function racerCollide(){
 }
 
 
+// ---------- coins ----------
+// One gold coin on the road at a time, a while apart. Picking it up keeps a coin and puts some nitro back in the tank.
+function spawnCoin(){
+  if(!track.length||!M||!TL) return;
+  let i=car.idx, left=70+Math.random()*140, guard=0;
+  const spm=TL/M;
+  while(left>0&&guard++<M){ i=(i+1)%M; left-=spm; }
+  const t=track[i], lat=(Math.random()*2-1)*HALFW*0.6;
+  const x=t.x+t.tz*lat, z=t.z-t.tx*lat, yaw=Math.atan2(t.tx,t.tz);
+  let y=hAt(x,z);
+  const dk=typeof bridgeDeckAt==='function'?bridgeDeckAt(x,z):null;
+  if(dk!==null) y=dk;
+  try{ const g=groundInfo(x,z,yaw,y+1); if(g&&Number.isFinite(g.h)&&Math.abs(g.h-y)<8) y=g.h; }catch(e){}
+  coin={x,y:y+1.25,z,age:0};
+  coinWait=11+Math.random()*7;
+}
+function takeCoin(){
+  coin=null; coinWait=10+Math.random()*8;
+  SAVE.coins=(SAVE.coins|0)+1;
+  try{ if(typeof saveGame==='function') saveGame(); }catch(e){}
+  const endless=INFINITE_NITRO||DIFF.explore||(typeof mpInfiniteNitro==='function'&&mpInfiniteNitro());
+  if(!endless){
+    car.nitro=Math.min(1,car.nitro+0.45);
+    car.nitroSpent=false;
+    car.nitroLock=false;
+  }
+  setPop(endless?'GOLD COIN\n+1 COIN':'GOLD COIN\n+1 COIN   + NITRO', false);
+  car.events.push({t:'coin'});
+}
+function stepCoins(dt){
+  if(race.state!=='race'&&race.state!=='finished'){ coin=null; return; }
+  if(coin){
+    coin.age+=dt;
+    const dx=car.x-coin.x, dy=car.y-(coin.y-1.25), dz=car.z-coin.z;
+    if(dx*dx+dz*dz<13&&dy*dy<16){ takeCoin(); return; }
+    if(coin.age>26){ coin=null; coinWait=4+Math.random()*3; }
+    return;
+  }
+  if(race.state!=='race') return;
+  coinWait-=dt;
+  if(coinWait<=0) spawnCoin();
+}
+function drawRaceCoin(){
+  if(!coin||typeof coinGL==='undefined') return;
+  const bob=Math.sin(performance.now()/260)*0.22;
+  drawMesh(coinGL,M4.mul(M4.translate(coin.x,coin.y+bob,coin.z),M4.rotY(performance.now()/190)));
+}
+
 // ---------- camera ----------
 const cam={yaw:0,pos:[0,0,0],fov:1.1,target:null};                     // target: a point to look at instead of the car (cutscenes; debug ?look=x,y,z)
 const LOOK=(/[?&]look=(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)/.exec(location.search)||[]).slice(1).map(Number);
 const CAMSIDE=+((/[?&]cam=(-?[\d.]+)/.exec(location.search)||[])[1]||0);
 const CHASE=(/[?&]chase=(-?[\d.]+),(-?[\d.]+)/.exec(location.search)||[]).slice(1).map(Number);   // debug: ?chase=<distance behind>,<height above> the car
 function updateCamera(dt,spd){
-  cam.yaw+=angDiff(car.yaw,cam.yaw)*(1-Math.exp(-4.5*dt));
+  const watch=(race.state==='finished'&&typeof mpSpectateTarget==='function')?mpSpectateTarget():null;
+  const subj=watch||car;
+  cam.yaw+=angDiff(subj.yaw,cam.yaw)*(1-Math.exp(-4.5*dt));
   const dist=CHASE.length?CHASE[0]:11+spd*0.03, fx=Math.sin(cam.yaw), fz=Math.cos(cam.yaw);
   const camFloor=(x,z)=>{ const d=LV.deckAt?LV.deckAt(x,z):null; return d!==null?Math.max(d,hAt(x,z)):hAt(x,z); };   // (the camera stays above a level's raised deck)
-  let cx=car.x-fx*dist, cz=car.z-fz*dist, cy=CHASE.length?car.y+CHASE[1]:Math.max(car.y+5.2, camFloor(cx,cz)+2.5);
-  const sh=car.shake*0.5; cx+=(Math.random()-.5)*sh; cy+=(Math.random()-.5)*sh;
+  let cx=subj.x-fx*dist, cz=subj.z-fz*dist, cy=CHASE.length?subj.y+CHASE[1]:Math.max(subj.y+5.2, camFloor(cx,cz)+2.5);
+  const sh=watch?0:car.shake*0.5; cx+=(Math.random()-.5)*sh; cy+=(Math.random()-.5)*sh;
   cam.pos=[cx,cy,cz];
   if(rects.length) for(let t=1;t>0.2;t-=0.12){                          // pull the camera in until it is outside every building
-    const px=car.x+(cx-car.x)*t, pz=car.z+(cz-car.z)*t; let inside=false;
+    const px=subj.x+(cx-subj.x)*t, pz=subj.z+(cz-subj.z)*t; let inside=false;
     for(const r of rects) if(Math.abs(px-r[0])<r[2]+1.5&&Math.abs(pz-r[1])<r[3]+1.5){ inside=true; break; }
-    if(!inside){ cam.pos=[px,Math.max(car.y+2+(cy-car.y-2)*t,camFloor(px,pz)+2.5),pz]; break; }
+    if(!inside){ cam.pos=[px,Math.max(subj.y+2+(cy-subj.y-2)*t,camFloor(px,pz)+2.5),pz]; break; }
   }
-  if(CAMSIDE){ const l=[Math.cos(car.yaw),0,-Math.sin(car.yaw)]; cam.pos=[car.x+l[0]*CAMSIDE,car.y+Math.abs(CAMSIDE)*0.45,car.z+l[2]*CAMSIDE]; cam.yaw=car.yaw-Math.PI/2*Math.sign(CAMSIDE); }  // debug: ?cam=<side distance>
+  if(CAMSIDE){ const l=[Math.cos(subj.yaw),0,-Math.sin(subj.yaw)]; cam.pos=[subj.x+l[0]*CAMSIDE,subj.y+Math.abs(CAMSIDE)*0.45,subj.z+l[2]*CAMSIDE]; cam.yaw=subj.yaw-Math.PI/2*Math.sign(CAMSIDE); }  // debug: ?cam=<side distance>
   cam.fov=lerp(cam.fov,1.0+Math.min(spd,80)*0.004+(0),1-Math.exp(-3*dt));
   if(LOOK.length) cam.target=LOOK;
+  else if(watch) cam.target=[subj.x+Math.sin(cam.yaw)*6, subj.y+1.5, subj.z+Math.cos(cam.yaw)*6];
+  else cam.target=null;
 }
 
 
@@ -1184,7 +1242,11 @@ function handleEvents(){
     else if(e.t==='cp') beep(880,0.1)
     else if(e.t==='missed') beep(140,0.35,'sawtooth')
     else if(e.t==='lap'){ beep(660,0.1); beep(990,0.16,'square',0.12); }
-    else if(e.t==='finish'){ beep(660,0.1); beep(880,0.1,'square',0.12); beep(1320,0.3,'square',0.24); race.earned=AI_DRIVE||!OPPONENTS||curLevel!==LEVEL_ORDER[sel]||(typeof mpRacing==='function'&&mpRacing())?null:recordFinish(LEVEL_ORDER[sel],race.place); race.resT=RESULTS_DELAY; }
+    else if(e.t==='coin'){
+      for(let i=0;i<12;i++) emit(car.x,car.y+1.1,car.z,rr(-5,5),rr(3,8),rr(-5,5),0.4,0.14,[1,.84,.15],{grav:14,a:1});
+      beep(988,0.07); beep(1318,0.1,'square',0.05);
+    }
+    else if(e.t==='finish'){ beep(660,0.1); beep(880,0.1,'square',0.12); beep(1320,0.3,'square',0.24); const mpOn=typeof mpRacing==='function'&&mpRacing(); race.earned=AI_DRIVE||!OPPONENTS||curLevel!==LEVEL_ORDER[sel]||mpOn?null:recordFinish(LEVEL_ORDER[sel],race.place); race.resT=mpOn&&typeof mpStillRacing==='function'&&mpStillRacing()?0:RESULTS_DELAY; }
   }
   car.events.length=0;
 }
@@ -1203,7 +1265,7 @@ function frame(now){
   const STEP=1/60; let ctl=inp();
   if(race.state!=='race'){ ctl={thr:0,brk:0,steer:0,hb:false,nitro:false}; if(race.state==='finished'){ ctl.brk=1; ctl.halt=true; } }
   if(HOLD) acc=0;                                                       // debug: ?hold freezes the simulation (for screenshots)
-  while(acc>=STEP){ if(AI_DRIVE&&race.state==='race') ctl=playerAI(); stepCar(STEP,ctl); stepAI(STEP); updateRace(STEP); carFx(STEP); for(const a of AIS) aiFx(a,STEP); acc-=STEP; }
+  while(acc>=STEP){ if(AI_DRIVE&&race.state==='race') ctl=playerAI(); stepCar(STEP,ctl); stepAI(STEP); updateRace(STEP); stepCoins(STEP); carFx(STEP); for(const a of AIS) aiFx(a,STEP); acc-=STEP; }
   handleEvents(); if(!HOLD) updateParts(dt);
   if(race.resT>0&&(race.resT-=dt)<=0&&!HOLD) openResults();
   const spd=Math.hypot(car.vx,car.vz);
