@@ -219,6 +219,7 @@ function refreshMenu(dir=0){
   $('sstats').innerHTML=(spec>=0?s.stats:statsOf[sel]).map(x=>'<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
   $('sname').textContent=L.name; fitName();
   $('sloc').innerHTML=flagSvg(L.flag||'earth')+'<span>'+(L.loc||'Earth')+'</span>';      // a level without loc / flag shows the placeholder
+  $('mcoins').textContent='COINS '+(SAVE.coins|0);
   snapFlag();
   $('mrace').innerHTML=lock?LOCK_SVG+'LOCKED':DIFF.explore?'EXPLORE':'RACE';$('mrace').classList.toggle('locked',lock); $('mrace').setAttribute('aria-disabled',lock);
   if(changed&&dir&&!REDUCED&&$('info').animate){
@@ -491,10 +492,11 @@ function controlsNav(nav,rep){
 // ---------- results: a moment after the finish, over the race scene ----------
 function openResults(){
   const e=race.earned||{cleared:false,unlocked:[]}, next=LEVEL_ORDER.findIndex((_,i)=>i>sel&&!isLocked(i));
+  const paid=typeof payRaceCoins==='function'?payRaceCoins():0;
   $('rplace').textContent=placeName(race.place)+' PLACE';
   $('rclear').textContent=e.cleared?'TRACK CLEARED':'Finish in the top 3 to clear this track';
   $('rclear').classList.toggle('ok',e.cleared);
-  $('rtime').textContent='Time '+fmt(race.finishT)+'  \u2022  '+DIFF.name+' DIFFICULTY';
+  $('rtime').textContent='Time '+fmt(race.finishT)+'  \u2022  '+DIFF.name+' DIFFICULTY'+(paid?'  \u2022  +'+paid+' COINS':'');
   $('runlock').textContent=e.unlocked.length?'NEW TRACK'+(e.unlocked.length>1?'S':'')+' UNLOCKED: '+e.unlocked.map(l=>LEVELS[l].name).join(', '):'';
   $('rwin').style.display=e.won?'':'none';
   const nx={t:'NEXT TRACK',act:()=>showMenu(next)}, again={t:'RETRY RACE',act:()=>{ closeAll(); startRace(); }}, back={t:'BACK TO MENU',act:()=>showMenu()};     // NEXT TRACK: back to track select with the next track selected

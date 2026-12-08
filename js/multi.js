@@ -771,6 +771,7 @@ function mpStart(){
 function mpShowPodium(){
   if(!mpRacing()&&mp.phase!=='podium') return;
   mp.phase='podium';
+  if(typeof payRaceCoins==='function') payRaceCoins();
   mpPaintPodium();
   $('mppod').classList.add('show');
   $('mpodbtn').textContent=mp.hostDead?'BACK TO SOLO':'BACK TO LOBBY';
@@ -783,6 +784,7 @@ function mpPaintPodium(){
     d.innerHTML='<b>'+ord(i+1)+'</b><i style="background:'+mpHex(r.slot)+';width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px #000;flex:none"></i><span>'+mpEsc(r.name)+'</span><span class="tm">'+mpEsc(String(time).toUpperCase())+'</span>';
     host.appendChild(d);
   });
+  const pay=$('mpodpay'); if(pay) pay.textContent=(race.placeCoins|0)>0?'+'+(race.placeCoins|0)+' COINS':'';
 }
 
 function mpTick(dt){

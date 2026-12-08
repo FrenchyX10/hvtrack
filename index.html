@@ -132,6 +132,7 @@
   #sloc{display:flex;align-items:center;justify-content:center;gap:var(--u6);margin:0 0 var(--u8);font-size:calc(var(--u)*12);font-weight:700;line-height:1.2;letter-spacing:var(--u2);color:var(--ink);white-space:nowrap;text-transform:uppercase}   /* where the track is in real life: a flag (flags.js) and the place */
   #sloc svg{position:relative;height:calc(var(--u)*12);width:auto;flex:none;display:block}
   #sloc .fl{box-shadow:0 0 0 var(--u) rgba(0,0,0,.65)}
+  #mcoins{flex:none;margin:0 0 var(--u6);text-align:center;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*15);letter-spacing:var(--u2);line-height:1.1;color:var(--gold)}
   #stage{flex:1;min-height:0;position:relative;overflow:hidden;background:#04070f;border:var(--u2) solid var(--line);container-type:size;cursor:pointer}   /* the map preview takes all the height left in the panel: the square map in the middle, the blurred copy of it fills the sides */
   #stage:hover{border-color:#7f93d0}
   .slide{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;visibility:hidden;opacity:0;will-change:transform,opacity}
@@ -369,11 +370,12 @@
   /* short portrait: the map beside the numbers, smaller miniatures */
   @media (max-aspect-ratio:1/1) and (max-height:700px){
     #grid{--cellv:calc(var(--vh)*.072)}
-    #desc{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;column-gap:var(--u10)}
+    #desc{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto;column-gap:var(--u10)}
     #snum,#sname,#sloc{grid-column:1/-1}
-    #stage{grid-column:1;grid-row:4;height:100%;aspect-ratio:1}
-    #info{display:contents} #sstats{grid-column:2;grid-row:4;grid-template-columns:repeat(2,auto);align-content:center;gap:var(--u8) var(--u6)}
-    #sblurb{grid-column:1/-1;grid-row:5;margin-top:var(--u6);font-size:calc(var(--u)*13);min-height:0}
+    #mcoins{grid-column:1/-1;grid-row:4;margin:0 0 var(--u4)}
+    #stage{grid-column:1;grid-row:5;height:100%;aspect-ratio:1}
+    #info{display:contents} #sstats{grid-column:2;grid-row:5;grid-template-columns:repeat(2,auto);align-content:center;gap:var(--u8) var(--u6)}
+    #sblurb{grid-column:1/-1;grid-row:6;margin-top:var(--u6);font-size:calc(var(--u)*13);min-height:0}
   }
   /* short landscape: the buttons and the difficulty in one row, the miniatures and the panel fill the rest; RACE sits at the bottom of the panel */
   @media (min-aspect-ratio:1001/1000) and (max-height:500px),(min-aspect-ratio:1001/1000) and (hover:none) and (max-width:800px){
@@ -382,10 +384,11 @@
     #title{display:none} #snum{display:none}
     #mback{grid-row:1;grid-column:1} #msettings{grid-row:1;grid-column:2} #rdiff{grid-row:1;grid-column:1/-1}
     #trackcol{grid-column:1;grid-row:2} #grid{--ggap:var(--u4)} #gbar{grid-row:2} #desc{grid-row:2} .tstar{width:calc(var(--u)*15);height:calc(var(--u)*15);right:var(--u2);top:var(--u2)}
-    #desc{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:var(--u10);padding-bottom:calc(max(44px,var(--u)*44) + var(--u16))}
+    #desc{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:var(--u10);padding-bottom:calc(max(44px,var(--u)*44) + var(--u16))}
     #sname{grid-column:1/-1;font-size:calc(var(--u)*23);margin:0} #sloc{grid-column:1/-1;margin-bottom:var(--u4)}
-    #stage{grid-column:1;grid-row:3;height:100%;aspect-ratio:1}
-    #info{grid-column:2;grid-row:3;min-height:0;flex-direction:column;gap:var(--u4);margin:0}
+    #mcoins{grid-column:1/-1;grid-row:3;margin:0}
+    #stage{grid-column:1;grid-row:4;height:100%;aspect-ratio:1}
+    #info{grid-column:2;grid-row:4;min-height:0;flex-direction:column;gap:var(--u4);margin:0}
     #sstats{gap:var(--u2) var(--u10)} #sblurb{flex:1;min-height:0;overflow-y:auto;margin:0;padding:0;border:0;font-size:max(11px,calc(var(--u)*12.5));line-height:1.22}
     body.menu #mrace{grid-column:2;grid-row:2;align-self:end;height:max(44px,calc(var(--u)*44));margin:0 var(--u10) var(--u8);font-size:calc(var(--u)*20)}
     #itit{font-size:calc(var(--u)*56);margin-bottom:var(--u16)} #stit,#ctit,#ktit{font-size:calc(var(--u)*34);margin-bottom:var(--u8)}
@@ -476,6 +479,8 @@
   .mpod b{flex:0 0 3.2em;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*18)}
   .mpod.p1 b{color:#ffd400} .mpod.p2 b{color:#dfe6ef} .mpod.p3 b{color:#d6894a}
   .mpod .tm{margin-left:auto;color:var(--dim);font-size:calc(var(--u)*13)}
+  #mpodpay{text-align:center;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*18);letter-spacing:var(--u);color:var(--gold)}
+  #mpodpay:empty{display:none}
   #mpodbtn{min-height:52px;margin-top:var(--u8)}
 </style>
 </head>
@@ -503,7 +508,7 @@
   </div>
   <div id="gbar" aria-hidden="true"><div id="gthumb"></div></div>
   <div id="desc" role="group" aria-label="Track" aria-live="polite">
-    <div id="snum"></div><div id="sname"></div><div id="sloc"></div>
+    <div id="snum"></div><div id="sname"></div><div id="sloc"></div><div id="mcoins">COINS 0</div>
     <div id="stage" role="img" aria-label="Preview of the selected track"><div id="slides"></div><div id="slock"></div></div>
     <div id="info"><div id="sstats"></div><p id="sblurb"></p></div>
   </div>
@@ -591,7 +596,7 @@
     <div id="mplobbystat" class="mpstat" aria-live="polite"></div>
   </div>
 </div>
-<div id="mppod" class="dimmed" role="dialog" aria-modal="true" aria-label="Multiplayer podium"><div class="box"><h2 class="goldh">PODIUM</h2><div id="mprows"></div><button type="button" class="popt" id="mpodbtn">BACK TO LOBBY</button></div></div>
+<div id="mppod" class="dimmed" role="dialog" aria-modal="true" aria-label="Multiplayer podium"><div class="box"><h2 class="goldh">PODIUM</h2><div id="mprows"></div><div id="mpodpay"></div><button type="button" class="popt" id="mpodbtn">BACK TO LOBBY</button></div></div>
 <div id="mpstand"></div>
 <div id="mptags"></div>
 <div id="mpbanner"></div>
@@ -934,7 +939,7 @@ function startRace(){
   lowgCaps();                                                           // (low gravity: the same)
   if(AI_DRIVE){ const D=AID; Object.assign(car,{def:AI_PLAYER_DEF,offMul:D.offRoad,gripMul:D.roadHold,vmul:1,nitroGo:false,stuck:0,off:0,prog:0}); }   // ?ai: an opponent's settings (see spawnAI)
   cam.yaw=car.yaw; parts.length=0; trails.length=0; fxPrewarm();
-  coin=null; coinWait=6+Math.random()*4;
+  coin=null; coinWait=2.5+Math.random()*2.5; race.coinsPaid=false; race.placeCoins=0;
 }
 // where a respawn puts you: the nearest road position, but never past a checkpoint you haven't passed yet
 function respawnIndex(){
@@ -1179,10 +1184,11 @@ function racerCollide(){
 
 
 // ---------- coins ----------
-// One gold coin on the road at a time, a while apart. Picking it up keeps a coin and puts some nitro back in the tank.
+// One gold coin on the road at a time, closer and sooner than the first version. Picking it up puts a little nitro back in the tank.
+// Outside easy mode it also adds 2 menu coins. A finished place pays once, when the results or the podium open.
 function spawnCoin(){
   if(!track.length||!M||!TL) return;
-  let i=car.idx, left=70+Math.random()*140, guard=0;
+  let i=car.idx, left=45+Math.random()*70, guard=0;
   const spm=TL/M;
   while(left>0&&guard++<M){ i=(i+1)%M; left-=spm; }
   const t=track[i], lat=(Math.random()*2-1)*HALFW*0.6;
@@ -1192,19 +1198,35 @@ function spawnCoin(){
   if(dk!==null) y=dk;
   try{ const g=groundInfo(x,z,yaw,y+1); if(g&&Number.isFinite(g.h)&&Math.abs(g.h-y)<8) y=g.h; }catch(e){}
   coin={x,y:y+1.25,z,age:0};
-  coinWait=11+Math.random()*7;
+}
+function bankCoins(n){
+  if(!n) return;
+  SAVE.coins=(SAVE.coins|0)+n;
+  try{ if(typeof saveGame==='function') saveGame(); }catch(e){}
+}
+function payRaceCoins(){
+  if(race.coinsPaid) return race.placeCoins|0;
+  race.coinsPaid=true; race.placeCoins=0;
+  if(difficulty==='easy'||DIFF.explore) return 0;
+  const n=race.place===1?50:race.place===2?30:race.place===3?20:race.place===4?10:race.place===5?5:0;
+  if(!n) return 0;
+  race.placeCoins=n; bankCoins(n);
+  return n;
 }
 function takeCoin(){
-  coin=null; coinWait=10+Math.random()*8;
-  SAVE.coins=(SAVE.coins|0)+1;
-  try{ if(typeof saveGame==='function') saveGame(); }catch(e){}
+  coin=null; coinWait=4+Math.random()*3;
+  const menu=difficulty==='easy'?0:2;
+  bankCoins(menu);
   const endless=INFINITE_NITRO||DIFF.explore||(typeof mpInfiniteNitro==='function'&&mpInfiniteNitro());
   if(!endless){
-    car.nitro=Math.min(1,car.nitro+0.45);
+    car.nitro=Math.min(1,car.nitro+0.2);
     car.nitroSpent=false;
     car.nitroLock=false;
   }
-  setPop(endless?'GOLD COIN\n+1 COIN':'GOLD COIN\n+1 COIN   + NITRO', false);
+  const bits=[];
+  if(menu) bits.push('+'+menu+' COINS');
+  if(!endless) bits.push('+ NITRO');
+  setPop(bits.length?'GOLD COIN\n'+bits.join('   '):'GOLD COIN', false);
   car.events.push({t:'coin'});
 }
 function stepCoins(dt){
@@ -1213,7 +1235,7 @@ function stepCoins(dt){
     coin.age+=dt;
     const dx=car.x-coin.x, dy=car.y-(coin.y-1.25), dz=car.z-coin.z;
     if(dx*dx+dz*dz<13&&dy*dy<16){ takeCoin(); return; }
-    if(coin.age>26){ coin=null; coinWait=4+Math.random()*3; }
+    if(coin.age>18){ coin=null; coinWait=1.5+Math.random()*2; }
     return;
   }
   if(race.state!=='race') return;
