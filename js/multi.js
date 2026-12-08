@@ -17,7 +17,7 @@ function mpIsSecret(n){ return mpIsNitroName(n)||mpIsF80(n); }
 function mpInfiniteNitro(){ return mpRacing()&&mpIsNitroName(mp.name); }
 function mpLetters(n){ let s=''; for(let i=0;i<n;i++) s+=String.fromCharCode(65+((Math.random()*26)|0)); return s; }
 function mpHideSecret(){ mp.shown=mpIsSecret(mp.name)?mpLetters(6):''; }
-function mpPublicName(){ return mp.shown||mp.name||'Racer'; }
+function mpPublicName(){ return mp.shown||(mpBadName(mp.name)?'Racer':(mp.name||'Racer')); }
 function mpLocalMesh(){
   if(mpRacing()&&mpIsF80(mp.name)&&typeof f80GL!=='undefined') return f80GL;
   return mpRacing()?carGLs[(mp.slot||0)%carGLs.length]:carGLs[0];
@@ -26,6 +26,48 @@ function mpEsc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;
 function mpClean(s){
   s=String(s||'').replace(/[<>&]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
   return s||mp.name||'Racer';
+}
+// Fold spacing, punctuation, and common letter swaps, then match. Words of 4+ letters match inside the name.
+// Words of 3 or fewer match the whole name or one chunk, so class, essex, and assassin stay allowed.
+function mpFold(s){
+  return String(s||'').toLowerCase().replace(/[@4]/g,'a').replace(/3/g,'e').replace(/[1!|]/g,'i').replace(/0/g,'o').replace(/[$5]/g,'s').replace(/7/g,'t').replace(/8/g,'b').replace(/[^a-z]/g,'');
+}
+function mpSquash(s){ return String(s||'').replace(/(.)\1+/g,'$1'); }
+const MP_BAD_SUB=['fuck','fuk','fck','fock','fack','phuck','phuk','fvck','shit','shyt','bitch','biatch','cunt','pussy','asshole','bastard','whore','slut','nigger','nigga','niggr','faggot','fagot','retard','hitler','nazi','penis','vagina','porn','dildo','boner','horny','naked','boobs','tits','jizz','twat','milf','dickhead','cock','dick','sexy','sexual','wanker'];
+const MP_BAD_TOK=['ass','fag','sex','cum','tit','spic','anal','rape'];
+function mpBadName(n){
+  if(mpIsSecret(n)) return false;
+  const raw=String(n||''), folded=mpFold(raw);
+  if(!folded) return false;
+  const squashed=mpSquash(folded);
+  for(let i=0;i<MP_BAD_SUB.length;i++){
+    const w=MP_BAD_SUB[i];
+    if(folded.indexOf(w)>=0||squashed.indexOf(mpSquash(w))>=0) return true;
+  }
+  for(let i=0;i<MP_BAD_TOK.length;i++){
+    const w=MP_BAD_TOK[i], sw=mpSquash(w);
+    if(folded===w||squashed===sw) return true;
+  }
+  const parts=raw.toLowerCase().split(/[^a-z]+/);
+  for(let i=0;i<parts.length;i++){
+    const t=mpFold(parts[i]);
+    if(!t) continue;
+    const ts=mpSquash(t);
+    for(let j=0;j<MP_BAD_TOK.length;j++){
+      const w=MP_BAD_TOK[j];
+      if(t===w||ts===mpSquash(w)) return true;
+    }
+  }
+  return false;
+}
+function mpSafeName(s){
+  const n=String(s||'').replace(/[<>&]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
+  return (!n||mpBadName(n))?'Racer':n;
+}
+function mpRejectName(el){
+  if(!mpBadName(mp.name)) return false;
+  mpFail(el,'That name is not allowed. Pick another.');
+  return true;
 }
 function mpDefaultName(){
   try{ const k=sessionStorage.getItem('cr-mp-name'); if(k) return k; }catch(e){}
@@ -53,7 +95,7 @@ function mpOpenCard(){
   return {map:mpMapId(), name:mpPublicName(), players:Math.max(1,mp.roster.length), max:mp.max|0};
 }
 function mpOpenLabel(id, name){
-  const n=String(name||'Racer');
+  const n=mpSafeName(name);
   if(!mpIsSecret(n)) return n;
   if(!mp.aliasOf) mp.aliasOf=new Map();
   let a=mp.aliasOf.get(id);
@@ -366,7 +408,7 @@ function mpTakeSlot(){
   return 1;
 }
 function mpApplyRoster(list,mapId){
-  if(Array.isArray(list)) mp.roster=list.map(p=>({id:p.id,name:mpClean(p.name),slot:p.slot|0,host:!!p.host}));
+  if(Array.isArray(list)) mp.roster=list.map(p=>({id:p.id,name:mpSafeName(p.name),slot:p.slot|0,host:!!p.host}));
   if(mapId&&LEVELS[mapId]){ const i=mpMaps().indexOf(mapId); if(i>=0) mp.mapIndex=i; }
   mpPaintLobby();
 }
@@ -595,7 +637,7 @@ function mpWireConn(conn,isHostSide){
       if(isHostSide&&msg&&msg.t==='hello'){
         if(mp.conns.has(conn.peer)) return;
         if(mp.roster.length>=mp.max){ try{ conn.send({t:'full'}); }catch(e){} setTimeout(()=>{ try{ conn.close(); }catch(e){} },40); return; }
-        const slot=mpTakeSlot(), name=mpClean(msg.name);
+        const slot=mpTakeSlot(), name=mpSafeName(msg.name);
         const rec={id:conn.peer,name,slot,host:false,conn};
         mp.conns.set(conn.peer,rec); mp.roster.push({id:conn.peer,name,slot,host:false});
         try{ conn.send({t:'welcome',slot,code:mp.code,map:mpMapId(),max:mp.max,players:mpRosterData(),racing:mpRacing()}); }catch(e){}
@@ -638,6 +680,7 @@ function mpCreate(){
   if(mpIsIPad()){ mpFbCreate(); return; }
   if(!mpNeedPeer()){ mpFail('mpcreatestat','Multiplayer is still loading. Check the internet and try again.'); return; }
   mpRemember($('mpnamec').value); mp.max=MP_CAPS.includes(mp.max)?mp.max:4;
+  if(mpRejectName('mpcreatestat')) return;
   mp.role='host'; mp.dropReason=''; mpFail('mpcreatestat','Creating room...'); $('mpdocreate').disabled=true;
   const attempt=left=>{
     const code=mpNormCode('CLANK-'+String(1000+((Math.random()*9000)|0)));
@@ -662,7 +705,9 @@ function mpJoin(){
   const fromList=!!mp.listJoin; mp.listJoin=false; mp.fromList=fromList;
   const code=mpNormCode($('mpcodein').value);
   if(!code){ mpFail('mpjoinstat','Enter a room code like CLANK-4821.'); mpRewatch(); return; }
-  mpRemember($('mpnamej').value); mp.role='client'; mp.code=code; mp.hostPeer=mpPeerId(code); mp.dropReason='';
+  mpRemember($('mpnamej').value);
+  if(mpRejectName('mpjoinstat')) return;
+  mp.role='client'; mp.code=code; mp.hostPeer=mpPeerId(code); mp.dropReason='';
   mpFail('mpjoinstat',fromList?'Joining...':'Joining '+code+'...');
   $('mpdojoin').disabled=true;
   mpOpenPeer(null,(err)=>{
@@ -896,7 +941,7 @@ function mpFbSync(){
   if(sig!==mp.fbSig){
     mp.fbSig=sig;
     if(mp.phase==='lobby') mpApplyRoster(list, meta.map);
-    else { mp.roster=list.map(p=>({id:p.id,name:mpClean(p.name),slot:p.slot|0,host:!!p.host})); if(mp.role==='host') mpPublishOpen(); }
+    else { mp.roster=list.map(p=>({id:p.id,name:mpSafeName(p.name),slot:p.slot|0,host:!!p.host})); if(mp.role==='host') mpPublishOpen(); }
   }
   if(mp.fbHold&&meta.phase==='lobby') mp.fbHold=false;
   if(!mp.fbHold&&meta.phase==='race'&&meta.map&&meta.at&&!(mp.goAt===meta.at&&(mp.phase==='race'||mp.phase==='podium'))) mpBeginRace(meta.map, meta.at);
@@ -935,8 +980,9 @@ function mpFbFail(el, text){
 }
 function mpFbCreate(){
   if(!mpFbOn()){ mpFail('mpcreatestat','This iPad needs the Firebase room link.'); return; }
-  mpDestroy();
   mpRemember($('mpnamec').value); mp.max=MP_CAPS.includes(mp.max)?mp.max:4;
+  if(mpRejectName('mpcreatestat')) return;
+  mpDestroy();
   mpHideSecret();
   mp.role='host'; mp.via='fb'; mpFbSelf();
   mpFail('mpcreatestat','Creating room...'); $('mpdocreate').disabled=true;
@@ -965,8 +1011,10 @@ function mpFbJoin(){
   const fromList=!!mp.listJoin; mp.listJoin=false;
   const code=mpNormCode($('mpcodein').value);
   if(!code){ mpFail('mpjoinstat','Enter a room code like CLANK-4821.'); mpRewatch(); return; }
+  mpRemember($('mpnamej').value);
+  if(mpRejectName('mpjoinstat')) return;
   mpDestroy();
-  mpRemember($('mpnamej').value); mpHideSecret();
+  mpHideSecret();
   mp.role='client'; mp.via='fb'; mp.code=code; mpFbSelf();
   mpFail('mpjoinstat',fromList?'Joining...':'Joining '+code+'...'); $('mpdojoin').disabled=true;
   fetch(mpFbUrl('hvrooms/'+code)).then(r=>{ if(!r.ok) throw new Error('fb'); return r.json(); }).then(cur=>{
