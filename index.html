@@ -132,7 +132,6 @@
   #sloc{display:flex;align-items:center;justify-content:center;gap:var(--u6);margin:0 0 var(--u8);font-size:calc(var(--u)*12);font-weight:700;line-height:1.2;letter-spacing:var(--u2);color:var(--ink);white-space:nowrap;text-transform:uppercase}   /* where the track is in real life: a flag (flags.js) and the place */
   #sloc svg{position:relative;height:calc(var(--u)*12);width:auto;flex:none;display:block}
   #sloc .fl{box-shadow:0 0 0 var(--u) rgba(0,0,0,.65)}
-  #mcoins{flex:none;margin:0 0 var(--u6);text-align:center;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*15);letter-spacing:var(--u2);line-height:1.1;color:var(--gold)}
   #stage{flex:1;min-height:0;position:relative;overflow:hidden;background:#04070f;border:var(--u2) solid var(--line);container-type:size;cursor:pointer}   /* the map preview takes all the height left in the panel: the square map in the middle, the blurred copy of it fills the sides */
   #stage:hover{border-color:#7f93d0}
   .slide{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;visibility:hidden;opacity:0;will-change:transform,opacity}
@@ -370,12 +369,11 @@
   /* short portrait: the map beside the numbers, smaller miniatures */
   @media (max-aspect-ratio:1/1) and (max-height:700px){
     #grid{--cellv:calc(var(--vh)*.072)}
-    #desc{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto;column-gap:var(--u10)}
+    #desc{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;column-gap:var(--u10)}
     #snum,#sname,#sloc{grid-column:1/-1}
-    #mcoins{grid-column:1/-1;grid-row:4;margin:0 0 var(--u4)}
-    #stage{grid-column:1;grid-row:5;height:100%;aspect-ratio:1}
-    #info{display:contents} #sstats{grid-column:2;grid-row:5;grid-template-columns:repeat(2,auto);align-content:center;gap:var(--u8) var(--u6)}
-    #sblurb{grid-column:1/-1;grid-row:6;margin-top:var(--u6);font-size:calc(var(--u)*13);min-height:0}
+    #stage{grid-column:1;grid-row:4;height:100%;aspect-ratio:1}
+    #info{display:contents} #sstats{grid-column:2;grid-row:4;grid-template-columns:repeat(2,auto);align-content:center;gap:var(--u8) var(--u6)}
+    #sblurb{grid-column:1/-1;grid-row:5;margin-top:var(--u6);font-size:calc(var(--u)*13);min-height:0}
   }
   /* short landscape: the buttons and the difficulty in one row, the miniatures and the panel fill the rest; RACE sits at the bottom of the panel */
   @media (min-aspect-ratio:1001/1000) and (max-height:500px),(min-aspect-ratio:1001/1000) and (hover:none) and (max-width:800px){
@@ -384,11 +382,10 @@
     #title{display:none} #snum{display:none}
     #mback{grid-row:1;grid-column:1} #msettings{grid-row:1;grid-column:2} #rdiff{grid-row:1;grid-column:1/-1}
     #trackcol{grid-column:1;grid-row:2} #grid{--ggap:var(--u4)} #gbar{grid-row:2} #desc{grid-row:2} .tstar{width:calc(var(--u)*15);height:calc(var(--u)*15);right:var(--u2);top:var(--u2)}
-    #desc{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:var(--u10);padding-bottom:calc(max(44px,var(--u)*44) + var(--u16))}
+    #desc{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:var(--u10);padding-bottom:calc(max(44px,var(--u)*44) + var(--u16))}
     #sname{grid-column:1/-1;font-size:calc(var(--u)*23);margin:0} #sloc{grid-column:1/-1;margin-bottom:var(--u4)}
-    #mcoins{grid-column:1/-1;grid-row:3;margin:0}
-    #stage{grid-column:1;grid-row:4;height:100%;aspect-ratio:1}
-    #info{grid-column:2;grid-row:4;min-height:0;flex-direction:column;gap:var(--u4);margin:0}
+    #stage{grid-column:1;grid-row:3;height:100%;aspect-ratio:1}
+    #info{grid-column:2;grid-row:3;min-height:0;flex-direction:column;gap:var(--u4);margin:0}
     #sstats{gap:var(--u2) var(--u10)} #sblurb{flex:1;min-height:0;overflow-y:auto;margin:0;padding:0;border:0;font-size:max(11px,calc(var(--u)*12.5));line-height:1.22}
     body.menu #mrace{grid-column:2;grid-row:2;align-self:end;height:max(44px,calc(var(--u)*44));margin:0 var(--u10) var(--u8);font-size:calc(var(--u)*20)}
     #itit{font-size:calc(var(--u)*56);margin-bottom:var(--u16)} #stit,#ctit,#ktit{font-size:calc(var(--u)*34);margin-bottom:var(--u8)}
@@ -403,8 +400,9 @@
   #mmp{grid-column:2;grid-row:1;justify-self:end;align-self:center;z-index:4;display:flex;align-items:center;justify-content:center;min-height:44px;height:max(44px,calc(var(--u)*36));padding:0 calc(var(--u)*14);box-sizing:border-box;background:#0c1330;border:var(--u2) solid var(--gold);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*14);letter-spacing:var(--u);color:var(--gold);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #macct{grid-column:1;grid-row:1;justify-self:start;align-self:center;z-index:4;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*8);min-height:44px;max-width:calc(var(--u)*220);height:max(44px,calc(var(--u)*36));padding:0 calc(var(--u)*10);box-sizing:border-box;background:#0c1330;border:var(--u2) solid var(--gold);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*13);letter-spacing:var(--u);color:var(--gold);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overflow:hidden;white-space:nowrap}
   #macctname{min-width:0;overflow:hidden;text-overflow:ellipsis}
-  #macctcoins{flex:none}
-  #macctcoins:empty{display:none}
+  #macctcoins{flex:none;display:inline-flex;align-items:center;gap:calc(var(--u)*4)}
+  #macctcoins[hidden]{display:none}
+  #macctcoin{width:calc(var(--u)*13);height:calc(var(--u)*13);border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff6a0,#ffd400 46%,#c68600 78%);box-shadow:inset 0 0 0 1px rgba(90,40,0,.7)}
   #mmp:hover,#mmp:focus,#macct:hover,#macct:focus{background:rgba(255,212,0,.12);outline:var(--u2) solid #fff;outline-offset:var(--u2)}
   #mmp:active,#macct:active{filter:brightness(.85)}
   #mmp .short{display:none}
@@ -460,6 +458,13 @@
   .mpopen:focus{border-color:var(--gold);outline:3px solid #fff;outline-offset:2px}
   .mppl{display:flex;align-items:center;gap:var(--u8);min-height:44px;padding:0 var(--u10);background:#0c1330;border:var(--u2) solid #3a4a7c;font-weight:700}
   .mppl i{flex:none;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px #000}
+  .mpnm{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;flex:1;line-height:1.05}
+  .mpnm small{font-size:.68em;font-weight:600;color:var(--dim);letter-spacing:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .mpacct{margin:calc(var(--u)*2) 0 0;min-height:0;font-size:calc(var(--u)*11);font-weight:600;letter-spacing:0;color:var(--dim);text-align:left;line-height:1.2}
+  .mpacct:empty{display:none}
+  .mptag .mpnm,.mpod .mpnm,#mpstand .mpnm{flex:none}
+  .mptag .mpnm{align-items:center}
+  .mptag .mpnm small,#mpstand .mpnm small,.mpod .mpnm small{color:#ffe38a}
   .mppl .you{margin-left:auto;color:var(--dim);font-size:calc(var(--u)*11);letter-spacing:var(--u)}
   #mpwait{text-align:center;font-size:calc(var(--u)*16);font-weight:700;color:var(--dim)}
   #mpstand{display:none;position:fixed;left:var(--hm);top:calc(var(--hm) + var(--mm) + 48px);z-index:6;pointer-events:none;font-family:var(--body);font-weight:700;font-size:max(12px,calc(var(--hu)*15));line-height:1.35;text-shadow:var(--hud-text)}
@@ -495,7 +500,7 @@
   <div id="iver"></div>
 </div>
 <div id="menu">
-  <button type="button" id="macct"><span id="macctname">CREATE ACCOUNT</span><span id="macctcoins"></span></button>
+  <button type="button" id="macct"><span id="macctname">CREATE ACCOUNT</span><span id="macctcoins" hidden><i id="macctcoin" aria-hidden="true"></i><b id="macctnum"></b></span></button>
   <h1 id="title">HVTRACK</h1>
   <button type="button" id="mmp"><span class="long">MULTIPLAYER</span><span class="short">MULTI</span></button>
   <div id="mback" class="mbtn" role="button">&larr; BACK</div>
@@ -511,7 +516,7 @@
   </div>
   <div id="gbar" aria-hidden="true"><div id="gthumb"></div></div>
   <div id="desc" role="group" aria-label="Track" aria-live="polite">
-    <div id="snum"></div><div id="sname"></div><div id="sloc"></div><div id="mcoins">COINS 0</div>
+    <div id="snum"></div><div id="sname"></div><div id="sloc"></div>
     <div id="stage" role="img" aria-label="Preview of the selected track"><div id="slides"></div><div id="slock"></div></div>
     <div id="info"><div id="sstats"></div><p id="sblurb"></p></div>
   </div>
@@ -559,7 +564,7 @@
     <button type="button" class="popt" id="mpbacksolo">BACK TO SOLO</button>
   </div>
   <div id="mpcreate" class="mppane">
-    <label class="mpfield"><span>PLAYER NAME</span><input id="mpnamec" class="mpin" maxlength="16" autocomplete="nickname" autocapitalize="words" enterkeyhint="done"></label>
+    <label class="mpfield"><span>PLAYER NAME</span><input id="mpnamec" class="mpin" maxlength="16" autocomplete="nickname" autocapitalize="words" enterkeyhint="done"><p class="mpacct" id="mpacctc"></p></label>
     <div class="mpfield"><span>MAP</span>
       <div class="mprow"><button type="button" class="mpstep" id="mpmapprev" aria-label="Previous map">&#8249;</button><div id="mpmapname" class="mpmap"></div><button type="button" class="mpstep" id="mpmapnext" aria-label="Next map">&#8250;</button></div>
       <p class="mpnote">Every track is open here.</p>
@@ -575,7 +580,7 @@
     <div id="mpcreatestat" class="mpstat" aria-live="polite"></div>
   </div>
   <div id="mpjoin" class="mppane">
-    <label class="mpfield"><span>PLAYER NAME</span><input id="mpnamej" class="mpin" maxlength="16" autocomplete="nickname" autocapitalize="words" enterkeyhint="next"></label>
+    <label class="mpfield"><span>PLAYER NAME</span><input id="mpnamej" class="mpin" maxlength="16" autocomplete="nickname" autocapitalize="words" enterkeyhint="next"><p class="mpacct" id="mpacctj"></p></label>
     <div class="mpfield"><span>OPEN GAMES</span>
       <div id="mpopens" aria-live="polite"></div>
       <p class="mpnote">Free to join games show up here. A code only game needs the room code.</p>

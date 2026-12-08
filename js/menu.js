@@ -219,7 +219,6 @@ function refreshMenu(dir=0){
   $('sstats').innerHTML=(spec>=0?s.stats:statsOf[sel]).map(x=>'<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
   $('sname').textContent=L.name; fitName();
   $('sloc').innerHTML=flagSvg(L.flag||'earth')+'<span>'+(L.loc||'Earth')+'</span>';      // a level without loc / flag shows the placeholder
-  $('mcoins').textContent='COINS '+(SAVE.coins|0);
   if(typeof acctPaint==='function') acctPaint();
   snapFlag();
   $('mrace').innerHTML=lock?LOCK_SVG+'LOCKED':DIFF.explore?'EXPLORE':'RACE';$('mrace').classList.toggle('locked',lock); $('mrace').setAttribute('aria-disabled',lock);

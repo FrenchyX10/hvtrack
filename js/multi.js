@@ -18,6 +18,25 @@ function mpInfiniteNitro(){ return mpRacing()&&mpIsNitroName(mp.name); }
 function mpLetters(n){ let s=''; for(let i=0;i<n;i++) s+=String.fromCharCode(65+((Math.random()*26)|0)); return s; }
 function mpHideSecret(){ mp.shown=mpIsSecret(mp.name)?mpLetters(6):''; }
 function mpPublicName(){ return mp.shown||(mpBadName(mp.name)?'Racer':(mp.name||'Racer')); }
+function mpAccountName(){
+  try{
+    if(typeof acct==='undefined'||!acct.user||!acct.user.name) return '';
+    return mpCleanAcct(acct.user.name);
+  }catch(e){ return ''; }
+}
+function mpCleanAcct(s){
+  const t=String(s||'').replace(/[^A-Za-z0-9]/g,'').slice(0,16);
+  if(t.length<3||mpBadName(t)) return '';
+  return t;
+}
+function mpNameBlock(name, acctName){
+  const sub=mpCleanAcct(acctName);
+  return '<span class="mpnm"><span>'+mpEsc(name)+'</span>'+(sub?'<small>'+mpEsc(sub)+'</small>':'')+'</span>';
+}
+function mpPaintAcctHint(){
+  const a=mpAccountName();
+  for(const id of ['mpacctc','mpacctj']){ const el=$(id); if(!el) continue; el.textContent=a; }
+}
 function mpLocalMesh(){
   if(mpRacing()&&mpIsF80(mp.name)&&typeof f80GL!=='undefined') return f80GL;
   return mpRacing()?carGLs[(mp.slot||0)%carGLs.length]:carGLs[0];
@@ -344,6 +363,7 @@ function mpShow(view){
   for(const id of ['mphome','mpcreate','mpjoin','mplobby']) $(id).classList.toggle('on',id==='mp'+view);
   $('mptit').textContent=view==='lobby'?'LOBBY':view==='create'?'CREATE RACE':view==='join'?'JOIN RACE':'MULTIPLAYER';
   if(view==='join') mpWatchOpen(); else mpStopWatch();
+  mpPaintAcctHint();
 }
 function mpOpenMenu(){
   mp.mapIndex=0;
@@ -398,7 +418,7 @@ function mpDestroy(){
   mp.peer=null; mp.conn=null; mp.conns.clear(); mp.remotes.clear(); mp.roster=[];
   mp.ready=false; mp.leaving=false; mp.hostDead=false; mp.shown='';
 }
-function mpRosterData(){ return mp.roster.map(p=>({id:p.id,name:p.name,slot:p.slot,host:!!p.host})); }
+function mpRosterData(){ return mp.roster.map(p=>({id:p.id,name:p.name,slot:p.slot,host:!!p.host,acct:mpCleanAcct(p.acct)})); }
 function mpBroadcast(msg,except){
   for(const p of mp.conns.values()){ if(p.id===except) continue; try{ p.conn.send(msg); }catch(e){} }
 }
@@ -408,7 +428,8 @@ function mpTakeSlot(){
   return 1;
 }
 function mpApplyRoster(list,mapId){
-  if(Array.isArray(list)) mp.roster=list.map(p=>({id:p.id,name:mpSafeName(p.name),slot:p.slot|0,host:!!p.host}));
+  if(Array.isArray(list)) mp.roster=list.map(p=>({id:p.id,name:mpSafeName(p.name),slot:p.slot|0,host:!!p.host,acct:mpCleanAcct(p.acct)}));
+  for(const p of mp.roster){ const r=mp.remotes.get(p.id); if(r) r.acct=p.acct; }
   if(mapId&&LEVELS[mapId]){ const i=mpMaps().indexOf(mapId); if(i>=0) mp.mapIndex=i; }
   mpPaintLobby();
 }
@@ -422,7 +443,8 @@ function mpPaintLobby(){
   for(const p of rows){
     const d=document.createElement('div'); d.className='mppl';
     const self=p.id&&p.id===mp.selfId;
-    d.innerHTML='<i style="background:'+mpHex(p.slot)+'"></i><span>'+mpEsc(p.name)+'</span>'+(p.host?'<span class="you">HOST</span>':self?'<span class="you">YOU</span>':'');
+    const who=p.id&&p.id===mp.selfId?mpAccountName():p.acct;
+    d.innerHTML='<i style="background:'+mpHex(p.slot)+'"></i>'+mpNameBlock(p.name,who)+(p.host?'<span class="you">HOST</span>':self?'<span class="you">YOU</span>':'');
     host.appendChild(d);
   }
   const hosting=mp.role==='host';
@@ -483,17 +505,18 @@ function mpMakeRemote(id,name,slot){
   return {id,name:name||'Racer',slot:slot|0,kind:0,buf:[],off:null,prog:0,lap:1,fin:false,finT:0,nitro:false,
     vis:{x:0,y:0,z:0,yaw:0,ux:0,uy:1,uz:0,steer:0,spin:0,wreckT:0,nitroOn:false,fireSafe:0,inv:0}};
 }
-function mpRemote(id,name,slot){
+function mpRemote(id,name,slot,acctName){
   let r=mp.remotes.get(id);
   if(!r){ r=mpMakeRemote(id,name,slot); mp.remotes.set(id,r); }
   if(name) r.name=name;
   if(slot!==undefined) r.slot=slot|0;
+  if(acctName!=null) r.acct=mpCleanAcct(acctName);
   return r;
 }
 function mpIngest(msg){
   if(!msg||!msg.id||msg.id===mp.selfId) return;
   const info=mp.roster.find(p=>p.id===msg.id);
-  const r=mpRemote(msg.id,info&&info.name,info?info.slot:msg.slot);
+  const r=mpRemote(msg.id,info&&info.name,info?info.slot:msg.slot,info&&info.acct);
   if(msg.k!=null) r.kind=msg.k?1:0;
   const now=performance.now(), sent=+msg.s||now;
   if(r.off==null||sent+r.off>now+1500||sent+r.off<now-8000){ r.off=now-sent; r.buf.length=0; }
@@ -557,8 +580,8 @@ function mpDone(fin,prog,finT){
 }
 function mpOrder(){
   let prog=0; try{ prog=playerProg(); }catch(e){}
-  const rows=[{name:mpPublicName(),slot:mp.slot|0,prog,fin:mpDone(race.state==='finished',prog,race.finishT),finT:race.finishT||0,self:true}];
-  for(const r of mp.remotes.values()) rows.push({name:r.name,slot:r.slot|0,prog:r.prog||0,fin:mpDone(r.fin,r.prog,r.finT),finT:r.finT||0,self:false});
+  const rows=[{name:mpPublicName(),acct:mpAccountName(),slot:mp.slot|0,prog,fin:mpDone(race.state==='finished',prog,race.finishT),finT:race.finishT||0,self:true}];
+  for(const r of mp.remotes.values()) rows.push({name:r.name,acct:r.acct||'',slot:r.slot|0,prog:r.prog||0,fin:mpDone(r.fin,r.prog,r.finT),finT:r.finT||0,self:false});
   rows.sort((a,b)=>{
     if(a.fin!==b.fin) return a.fin?-1:1;
     if(a.fin&&b.fin&&a.finT>0&&b.finT>0&&a.finT!==b.finT) return a.finT-b.finT;
@@ -637,9 +660,9 @@ function mpWireConn(conn,isHostSide){
       if(isHostSide&&msg&&msg.t==='hello'){
         if(mp.conns.has(conn.peer)) return;
         if(mp.roster.length>=mp.max){ try{ conn.send({t:'full'}); }catch(e){} setTimeout(()=>{ try{ conn.close(); }catch(e){} },40); return; }
-        const slot=mpTakeSlot(), name=mpSafeName(msg.name);
+        const slot=mpTakeSlot(), name=mpSafeName(msg.name), who=mpCleanAcct(msg.acct);
         const rec={id:conn.peer,name,slot,host:false,conn};
-        mp.conns.set(conn.peer,rec); mp.roster.push({id:conn.peer,name,slot,host:false});
+        mp.conns.set(conn.peer,rec); mp.roster.push({id:conn.peer,name,slot,host:false,acct:who});
         try{ conn.send({t:'welcome',slot,code:mp.code,map:mpMapId(),max:mp.max,players:mpRosterData(),racing:mpRacing()}); }catch(e){}
         mpBroadcast({t:'roster',players:mpRosterData(),map:mpMapId(),max:mp.max});
         if(mp.phase==='lobby') mpPaintLobby(); else mpPublishOpen();
@@ -693,7 +716,7 @@ function mpCreate(){
         mp.role=''; mp.phase='off'; mpDestroy(); return;
       }
       mpHideSecret();
-      mp.phase='lobby'; mp.roster=[{id:pid,name:mpPublicName(),slot:0,host:true}]; mp.slot=0;
+      mp.phase='lobby'; mp.roster=[{id:pid,name:mpPublicName(),slot:0,host:true,acct:mpAccountName()}]; mp.slot=0;
       mpShow('lobby'); mpPaintLobby(); mpFail('mplobbystat',''); mpFail('mpcreatestat','');
     });
   };
@@ -718,7 +741,7 @@ function mpJoin(){
     catch(e){ mpFail('mpjoinstat','Could not open a connection.'); mpRewatch(); return; }
     mp.conn=conn;
     const slow=setTimeout(()=>{ if(mp.phase!=='lobby'){ mp.dropReason='missing'; mpFail('mpjoinstat',fromList?'That game is no longer open.':'No room with that code.'); try{ conn.close(); }catch(e){} mpRewatch(); } },10000);
-    conn.on('open',()=>{ try{ conn.send({t:'hello',name:mpPublicName()}); }catch(e){} clearTimeout(slow); });
+    conn.on('open',()=>{ try{ conn.send({t:'hello',name:mpPublicName(),acct:mpAccountName()}); }catch(e){} clearTimeout(slow); });
     mpWireConn(conn,false);
   });
 }
@@ -781,7 +804,7 @@ function mpPaintPodium(){
   rows.forEach((r,i)=>{
     const d=document.createElement('div'); d.className='mpod p'+(i+1)+(r.self?' me':'');
     const time=r.fin?fmt(r.finT||0):'RACING';
-    d.innerHTML='<b>'+ord(i+1)+'</b><i style="background:'+mpHex(r.slot)+';width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px #000;flex:none"></i><span>'+mpEsc(r.name)+'</span><span class="tm">'+mpEsc(String(time).toUpperCase())+'</span>';
+    d.innerHTML='<b>'+ord(i+1)+'</b><i style="background:'+mpHex(r.slot)+';width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px #000;flex:none"></i>'+mpNameBlock(r.name,r.self?mpAccountName():r.acct)+'<span class="tm">'+mpEsc(String(time).toUpperCase())+'</span>';
     host.appendChild(d);
   });
   const pay=$('mpodpay'); if(pay) pay.textContent=(race.placeCoins|0)>0?'+'+(race.placeCoins|0)+' COINS':'';
@@ -836,7 +859,7 @@ function mpPresent(){
     if(!mpRacing()){ if(tags) tags.innerHTML=''; return; }
     const rows=mpOrder();
     if(typeof elPos!=='undefined'&&elPos){ const me=rows.findIndex(r=>r.self); if(me>=0) elPos.textContent=ord(me+1)+' PLACE'; }
-    const stand=$('mpstand'); stand.innerHTML=rows.map((r,i)=>'<div class="'+(r.self?'me':'')+'"><i style="background:'+mpHex(r.slot)+'"></i>'+ord(i+1)+' '+mpEsc(r.name)+(r.fin?' FIN':'')+'</div>').join('');
+    const stand=$('mpstand'); stand.innerHTML=rows.map((r,i)=>'<div class="'+(r.self?'me':'')+'"><i style="background:'+mpHex(r.slot)+'"></i>'+mpNameBlock(ord(i+1)+' '+r.name,r.acct)+(r.fin?'<span> FIN</span>':'')+'</div>').join('');
     if(typeof mapBase!=='undefined'&&mapBase&&mapBase.X){
       for(const r of mp.remotes.values()){
         const s=r.buf.length?r.buf[r.buf.length-1]:null; if(!s) continue;
@@ -853,7 +876,7 @@ function mpPresent(){
       const p=mpProject(s.x,s.y+2.8,s.z); if(!p||p.x<-40||p.y<-40||p.x>innerWidth+40||p.y>innerHeight+40) continue;
       const dist=Math.hypot(s.x-cam.pos[0],s.z-cam.pos[2]); if(dist>420) continue;
       const fs=clamp(20-dist*0.03,11,18);
-      html+='<div class="mptag" style="left:'+p.x+'px;top:'+p.y+'px;font-size:'+fs+'px"><i style="background:'+mpHex(r.slot)+'"></i>'+mpEsc(r.name)+(r.nitro?'<span class="nitro"> Nitro</span>':'')+'</div>';
+      html+='<div class="mptag" style="left:'+p.x+'px;top:'+p.y+'px;font-size:'+fs+'px"><i style="background:'+mpHex(r.slot)+'"></i>'+mpNameBlock(r.name,r.acct)+(r.nitro?'<span class="nitro"> Nitro</span>':'')+'</div>';
     }
     tags.innerHTML=html;
     if($('mppod').classList.contains('show')) mpPaintPodium();
@@ -935,15 +958,19 @@ function mpFbSync(){
   for(const id of Object.keys(players)){
     const p=players[id];
     if(!mpFbFresh(p, now)) continue;
-    list.push({id:id, name:p.name, slot:p.slot|0, host:!!p.host||id===meta.host});
+    list.push({id:id, name:p.name, slot:p.slot|0, host:!!p.host||id===meta.host, acct:p.acct||''});
   }
   list.sort((a,b)=>a.slot-b.slot);
   if(meta.max) mp.max=meta.max|0;
-  const sig=list.map(p=>p.id+'/'+p.slot+'/'+p.name).join('|')+'|'+meta.map+'|'+mp.max;
+  const sig=list.map(p=>p.id+'/'+p.slot+'/'+p.name+'/'+(p.acct||'')).join('|')+'|'+meta.map+'|'+mp.max;
   if(sig!==mp.fbSig){
     mp.fbSig=sig;
     if(mp.phase==='lobby') mpApplyRoster(list, meta.map);
-    else { mp.roster=list.map(p=>({id:p.id,name:mpSafeName(p.name),slot:p.slot|0,host:!!p.host})); if(mp.role==='host') mpPublishOpen(); }
+    else {
+      mp.roster=list.map(p=>({id:p.id,name:mpSafeName(p.name),slot:p.slot|0,host:!!p.host,acct:mpCleanAcct(p.acct)}));
+      for(const p of mp.roster){ const r=mp.remotes.get(p.id); if(r) r.acct=p.acct; }
+      if(mp.role==='host') mpPublishOpen();
+    }
   }
   if(mp.fbHold&&meta.phase==='lobby') mp.fbHold=false;
   if(!mp.fbHold&&meta.phase==='race'&&meta.map&&meta.at&&!(mp.goAt===meta.at&&(mp.phase==='race'||mp.phase==='podium'))) mpBeginRace(meta.map, meta.at);
@@ -995,11 +1022,11 @@ function mpFbCreate(){
       if(cur&&cur.meta&&typeof beat==='number'&&Date.now()-beat<20000){ if(left>0) claim(left-1); else mpFbFail('create','Could not create a room.'); return; }
       const id=mp.fbId;
       const room={meta:mpFbMeta({phase:'lobby', at:0}), players:{}};
-      room.players[id]={name:mpPublicName(), slot:0, host:true, beat:{'.sv':'timestamp'}};
+      room.players[id]={name:mpPublicName(), acct:mpAccountName(), slot:0, host:true, beat:{'.sv':'timestamp'}};
       return mpFbSend(code, 'PUT', room).then(r=>{
         if(!r.ok) throw new Error('fb');
         mp.code=code; mp.selfId=id; mp.ready=true; mp.slot=0; mp.phase='lobby'; mp.fbHold=false; mp.fbWatch=Date.now();
-        mp.roster=[{id:id, name:mpPublicName(), slot:0, host:true}];
+        mp.roster=[{id:id, name:mpPublicName(), slot:0, host:true, acct:mpAccountName()}];
         mpFbListen(code);
         $('mpdocreate').disabled=false;
         mpShow('lobby'); mpPaintLobby(); mpFail('mplobbystat',''); mpFail('mpcreatestat','');
@@ -1028,7 +1055,7 @@ function mpFbJoin(){
     if(n>=mp.max){ mpFbFail('join','Room full.'); return; }
     let slot=1; while(used.has(slot)) slot++;
     mp.selfId=mp.fbId; mp.slot=slot; mp.ready=true; mp.phase='lobby'; mp.fbHold=cur.meta.phase==='race'; mp.fbWatch=now;
-    return mpFbSend(code+'/players/'+mp.fbId, 'PUT', {name:mpPublicName(), slot:slot, host:false, beat:{'.sv':'timestamp'}}).then(r=>{
+    return mpFbSend(code+'/players/'+mp.fbId, 'PUT', {name:mpPublicName(), acct:mpAccountName(), slot:slot, host:false, beat:{'.sv':'timestamp'}}).then(r=>{
       if(!r.ok) throw new Error('fb');
       mpFbListen(code);
       $('mpdojoin').disabled=false;
