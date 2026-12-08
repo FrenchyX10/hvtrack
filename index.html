@@ -347,17 +347,17 @@
   /* portrait: one column, the header's two buttons become icons */
   @media (max-aspect-ratio:1/1){
     :root{--u:min(calc(100vw / 400),calc(var(--vh) / 720))}
-    body.menu #menu{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr) auto auto}
-    #title{grid-column:2;grid-row:1;align-self:center;padding-right:0;font-size:calc(var(--u)*28);letter-spacing:var(--u);white-space:nowrap}
-    #mback{grid-column:1;grid-row:1} #msettings{grid-column:3;grid-row:1}
+    body.menu #menu{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr) auto auto}
+    #title{grid-column:2;grid-row:2;align-self:center;padding-right:0;font-size:calc(var(--u)*28);letter-spacing:var(--u);white-space:nowrap}
+    #mback{grid-column:1;grid-row:2} #msettings{grid-column:3;grid-row:2}
     .mbtn{width:max(44px,calc(var(--u)*44))} .mbtn .btxt{display:none} .mbtn .bico{display:block}
-    #rdiff{grid-row:2;grid-column:1/-1}
-    #desc{grid-column:1/-1;grid-row:3}
-    #trackcol{grid-column:1/-1;grid-row:4}
+    #rdiff{grid-row:3;grid-column:1/-1}
+    #desc{grid-column:1/-1;grid-row:4}
+    #trackcol{grid-column:1/-1;grid-row:5}
     #grid{--cellv:min(calc((100vw - var(--u24) - env(safe-area-inset-left) - env(safe-area-inset-right)) / 6 - var(--u6)),calc(var(--vh)*.105));height:calc(var(--cellv)*4 + var(--ggap)*3);flex:none}
-    #gbar{grid-column:1/-1;grid-row:4}
+    #gbar{grid-column:1/-1;grid-row:5}
     .tlock{font-size:calc(var(--u)*13)} .tlock svg{width:calc(var(--u)*17);height:calc(var(--u)*17)} .tstar{width:calc(var(--u)*15);height:calc(var(--u)*15);right:var(--u2);top:var(--u2)}
-    body.menu #mrace{grid-column:1/-1;grid-row:5}
+    body.menu #mrace{grid-column:1/-1;grid-row:6}
     #info{flex-direction:column;gap:var(--u6);margin-top:var(--u6)}
     #sstats{grid-template-columns:repeat(4,auto);justify-content:space-between}
     #sblurb{flex:none;margin:0;padding:0;border:0;font-size:calc(var(--u)*13.5);min-height:3.8em}
@@ -398,23 +398,31 @@
 <style>
   /* multiplayer lobby (js/multi.js). The solo track select is unchanged; this button sits on the title row, and the phone layouts move it above RACE. */
   #mmp{grid-column:2;grid-row:1;justify-self:end;align-self:center;z-index:4;display:flex;align-items:center;justify-content:center;min-height:44px;height:max(44px,calc(var(--u)*36));padding:0 calc(var(--u)*14);box-sizing:border-box;background:#0c1330;border:var(--u2) solid var(--gold);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*14);letter-spacing:var(--u);color:var(--gold);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-  #mmp:hover,#mmp:focus{background:rgba(255,212,0,.12);outline:var(--u2) solid #fff;outline-offset:var(--u2)}
-  #mmp:active{filter:brightness(.85)}
+  #macct{grid-column:1;grid-row:1;justify-self:start;align-self:center;z-index:4;display:flex;align-items:center;justify-content:center;min-height:44px;max-width:calc(var(--u)*176);height:max(44px,calc(var(--u)*36));padding:0 calc(var(--u)*10);box-sizing:border-box;background:#0c1330;border:var(--u2) solid var(--gold);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*13);letter-spacing:var(--u);color:var(--gold);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #mmp:hover,#mmp:focus,#macct:hover,#macct:focus{background:rgba(255,212,0,.12);outline:var(--u2) solid #fff;outline-offset:var(--u2)}
+  #mmp:active,#macct:active{filter:brightness(.85)}
   #mmp .short{display:none}
   body.menu #title{box-sizing:border-box;padding-left:calc(var(--u)*188);padding-right:calc(var(--u)*188)}
   @media (max-width:720px){ #mmp .long{display:none} #mmp .short{display:inline} }
   @media (max-aspect-ratio:1/1){
     body.menu #title{padding-left:0;padding-right:0}
-    body.menu #menu{grid-template-rows:auto auto minmax(0,1fr) auto auto auto}
-    #mmp{grid-column:1/-1;grid-row:5;justify-self:stretch;width:100%;margin:0;height:max(48px,calc(var(--u)*48));font-size:calc(var(--u)*18)}
+    body.menu #menu{grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto}
+    #macct{grid-column:1/-1;grid-row:1;justify-self:stretch;max-width:none;width:100%;height:max(48px,calc(var(--u)*48));font-size:calc(var(--u)*18)}
+    #mmp{grid-column:1/-1;grid-row:6;justify-self:stretch;width:100%;margin:0;height:max(48px,calc(var(--u)*48));font-size:calc(var(--u)*18)}
     #mmp .long{display:inline} #mmp .short{display:none}
-    body.menu #mrace{grid-row:6}
+    body.menu #mrace{grid-row:7}
   }
   @media (min-aspect-ratio:1001/1000) and (max-height:500px),(min-aspect-ratio:1001/1000) and (hover:none) and (max-width:800px){
     body.menu #menu{grid-template-rows:auto minmax(0,1fr) auto}
-    #mmp{grid-column:1/-1;grid-row:3;justify-self:stretch;width:100%;margin:0;height:max(44px,calc(var(--u)*40));font-size:calc(var(--u)*16)}
+    #macct{grid-column:1;grid-row:3;justify-self:stretch;max-width:none;width:auto;margin-right:var(--u8);height:max(44px,calc(var(--u)*40));font-size:calc(var(--u)*14)}
+    #mmp{grid-column:2;grid-row:3;justify-self:stretch;width:auto;margin:0;height:max(44px,calc(var(--u)*40));font-size:calc(var(--u)*16)}
     #mmp .long{display:inline} #mmp .short{display:none}
   }
+  #acct{z-index:36;overflow-y:auto;justify-content:flex-start;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + var(--u12)) calc(env(safe-area-inset-right) + var(--u12)) calc(env(safe-area-inset-bottom) + var(--u12)) calc(env(safe-area-inset-left) + var(--u12));touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #acct>.goldh,#acct>.mppane{flex:none}
+  #acct .goldh{font-size:calc(var(--u)*44);margin:var(--u12) 0 var(--u8)}
+  #acct button.popt{appearance:none;-webkit-appearance:none;width:100%;min-height:48px;box-sizing:border-box}
+  #accttosign{font-size:calc(var(--u)*15);letter-spacing:var(--u);line-height:1.25;white-space:normal;text-align:center}
   #mp{z-index:35;overflow-y:auto;justify-content:flex-start;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + var(--u12)) calc(env(safe-area-inset-right) + var(--u12)) calc(env(safe-area-inset-bottom) + var(--u12)) calc(env(safe-area-inset-left) + var(--u12));touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #mp>.goldh,#mp>.mppane{flex:none}
   #mp .goldh{font-size:calc(var(--u)*48);margin-bottom:var(--u8)}
@@ -479,6 +487,7 @@
   <div id="iver"></div>
 </div>
 <div id="menu">
+  <button type="button" id="macct">CREATE ACCOUNT</button>
   <h1 id="title">HVTRACK</h1>
   <button type="button" id="mmp"><span class="long">MULTIPLAYER</span><span class="short">MULTI</span></button>
   <div id="mback" class="mbtn" role="button">&larr; BACK</div>
@@ -509,6 +518,31 @@
 <div id="credits" class="scrn" role="dialog" aria-label="Credits"><h2 id="ctit" class="goldh">CREDITS</h2><div id="clines"></div><div id="clist" class="olist"></div><div id="chint" class="uhint"></div></div>
 <div id="controls" class="scrn" role="dialog" aria-label="Controls"><h2 id="ktit" class="goldh">CONTROLS</h2><div id="ktable"></div><div id="kbtns"><div id="kreset" class="popt" role="button">RESET TO DEFAULTS</div><div id="kback" class="popt" role="button">BACK</div></div><div id="knote" aria-live="polite"></div><div id="khint" class="uhint"></div></div>
 <div id="dialog" class="dimmed" role="alertdialog" aria-modal="true"><div class="box"><h2 id="dtitle" class="goldh" style="font-size:calc(var(--u)*30)"></h2><canvas id="dcookie" width="32" height="32"></canvas><p id="dtext" style="margin:0 0 var(--u8)"></p><div id="dlist" class="olist"></div></div></div>
+<div id="acct" class="scrn" role="dialog" aria-modal="true" aria-label="Account">
+  <h2 id="accttit" class="goldh">CREATE ACCOUNT</h2>
+  <div id="acctcreate" class="mppane on">
+    <label class="mpfield"><span>USERNAME</span><input id="acctnewname" class="mpin" maxlength="16" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next"></label>
+    <p class="mpnote">3 to 16 letters or numbers. A forgotten password cannot be reset.</p>
+    <label class="mpfield"><span>PASSWORD</span><input id="acctnewpass" class="mpin" type="password" maxlength="64" autocomplete="new-password" enterkeyhint="next"></label>
+    <label class="mpfield"><span>CONFIRM PASSWORD</span><input id="acctnewpass2" class="mpin" type="password" maxlength="64" autocomplete="new-password" enterkeyhint="done"></label>
+    <button type="button" class="popt" id="acctcreatebtn">CREATE ACCOUNT</button>
+    <button type="button" class="popt" id="accttosign">ALREADY HAVE AN ACCOUNT? SIGN IN</button>
+    <button type="button" class="popt" id="acctcreateback">BACK</button>
+    <div id="acctcreatestat" class="mpstat" aria-live="polite"></div>
+  </div>
+  <div id="acctsign" class="mppane">
+    <label class="mpfield"><span>USERNAME</span><input id="acctsignname" class="mpin" maxlength="16" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next"></label>
+    <label class="mpfield"><span>PASSWORD</span><input id="acctsignpass" class="mpin" type="password" maxlength="64" autocomplete="current-password" enterkeyhint="done"></label>
+    <button type="button" class="popt" id="acctsignbtn">SIGN IN</button>
+    <button type="button" class="popt" id="acctsignback">BACK</button>
+    <div id="acctsignstat" class="mpstat" aria-live="polite"></div>
+  </div>
+  <div id="accthome" class="mppane">
+    <p class="mpmeta" id="acctwho"></p>
+    <button type="button" class="popt" id="acctout">SIGN OUT</button>
+    <button type="button" class="popt" id="accthomeback">BACK</button>
+  </div>
+</div>
 <div id="mp" class="scrn" role="dialog" aria-modal="true" aria-label="Multiplayer">
   <h2 id="mptit" class="goldh">MULTIPLAYER</h2>
   <div id="mphome" class="mppane on">
@@ -636,6 +670,7 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="js/fbconfig.js"></script>
 <script src="js/multi.js"></script>
+<script src="js/account.js"></script>
 <script>
 'use strict';
 // Core gameplay: car physics, race rules, AI opponents, camera, event handling and the main loop.

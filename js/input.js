@@ -56,8 +56,11 @@ function swallow(e){
 }
 // the multiplayer lobby is its own screen. Keys and the pad must not move the track select behind it, or start that race.
 function mpKeysOff(){
-  try{ if(typeof $!=='function') return false; const el=$('mp'); return !!(el&&el.classList&&el.classList.contains('show')); }
-  catch(e){ return false; }
+  try{
+    if(typeof $!=='function') return false;
+    const on=el=>!!(el&&el.classList&&el.classList.contains('show'));
+    return on($('mp'))||on($('acct'));
+  }catch(e){ return false; }
 }
 addEventListener('keydown',e=>{
   if(mpKeysOff()) return;
