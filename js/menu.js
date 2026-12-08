@@ -220,6 +220,7 @@ function refreshMenu(dir=0){
   $('sname').textContent=L.name; fitName();
   $('sloc').innerHTML=flagSvg(L.flag||'earth')+'<span>'+(L.loc||'Earth')+'</span>';      // a level without loc / flag shows the placeholder
   $('mcoins').textContent='COINS '+(SAVE.coins|0);
+  if(typeof acctPaint==='function') acctPaint();
   snapFlag();
   $('mrace').innerHTML=lock?LOCK_SVG+'LOCKED':DIFF.explore?'EXPLORE':'RACE';$('mrace').classList.toggle('locked',lock); $('mrace').setAttribute('aria-disabled',lock);
   if(changed&&dir&&!REDUCED&&$('info').animate){

@@ -29,8 +29,12 @@ function acctNormTok(t){
 }
 function acctPaint(){
   const b=$('macct'); if(!b) return;
-  if(acct.user&&acct.user.name){ b.textContent=acct.user.name; b.setAttribute('aria-label','Account '+acct.user.name); }
-  else { b.textContent='CREATE ACCOUNT'; b.setAttribute('aria-label','Create account'); }
+  const nameEl=$('macctname'), coinEl=$('macctcoins');
+  const signed=!!(acct.user&&acct.user.name);
+  const label=signed?acct.user.name:'CREATE ACCOUNT';
+  if(nameEl) nameEl.textContent=label;
+  if(coinEl) coinEl.textContent=signed?String(SAVE.coins|0):'';
+  b.setAttribute('aria-label', signed?'Account '+acct.user.name+', '+(SAVE.coins|0)+' coins':'Create account');
 }
 function acctShow(view){
   $('acct').classList.add('show');
@@ -38,7 +42,7 @@ function acctShow(view){
   $('acctcreate').classList.toggle('on',view==='create');
   $('acctsign').classList.toggle('on',view==='sign');
   $('accthome').classList.toggle('on',view==='home');
-  if(view==='home'&&acct.user) $('acctwho').textContent='Signed in as '+acct.user.name;
+  if(view==='home'&&acct.user) $('acctwho').textContent='Signed in as '+acct.user.name+'  ·  '+(SAVE.coins|0)+' COINS';
   if(view==='create') acctSay('acctcreatestat','');
   if(view==='sign') acctSay('acctsignstat','');
 }
@@ -51,9 +55,48 @@ function acctPersist(){
     if(acct.user&&acct.user.refreshToken) localStorage.setItem('hv-acct',JSON.stringify(acct.user));
   }catch(e){}
 }
+let acctSaveReady=false, acctHavePending=false, acctPendingServer=null, acctCoinTimer=0;
+function acctShowCoins(){
+  acctPaint();
+  try{ if(typeof refreshMenu==='function'&&document.body.className==='menu') refreshMenu(); }catch(e){}
+}
+function acctNoteCoins(){
+  if(!acct.user||!acct.user.uid) return;
+  acct.user.coins=SAVE.coins|0;
+  acctPersist();
+  acctPaint();
+  clearTimeout(acctCoinTimer);
+  const n=acct.user.coins, uid=acct.user.uid;
+  acctCoinTimer=setTimeout(()=>{
+    if(!acct.user||acct.user.uid!==uid) return;
+    acctToken().then(token=>fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'/coins.json?auth='+encodeURIComponent(token),{
+      method:'PUT', headers:{'Content-Type':'application/json'}, body:String(n)
+    })).catch(()=>{});
+  }, 350);
+}
+// The account total replaces the on-screen total while signed in. Guest coins on this device come back at sign-out.
+// A new account with no saved total takes the coins already on this device.
+function acctTakeCoins(serverCoins){
+  if(!acct.user) return;
+  if(!acctSaveReady){ acctHavePending=true; acctPendingServer=serverCoins; return; }
+  if(acct.user.guestCoins==null) acct.user.guestCoins=SAVE.coins|0;
+  const has=typeof serverCoins==='number'&&isFinite(serverCoins);
+  const n=has?(serverCoins|0):Math.max(acct.user.guestCoins|0, acct.user.coins|0);
+  acct.user.coins=n;
+  if((SAVE.coins|0)!==n){ SAVE.coins=n; try{ if(typeof saveGame==='function') saveGame(); }catch(e){} }
+  acctPersist();
+  acctShowCoins();
+  if(!has) acctNoteCoins();
+}
 function acctForget(){
-  acct.user=null; acct.busy=false;
+  const guest=acct.user?acct.user.guestCoins:null;
+  clearTimeout(acctCoinTimer);
+  acct.user=null; acct.busy=false; acctHavePending=false;
   try{ localStorage.removeItem('hv-acct'); }catch(e){}
+  if(guest!=null){
+    if(acctSaveReady){ SAVE.coins=guest|0; try{ if(typeof saveGame==='function') saveGame(); }catch(e){} acctShowCoins(); }
+    else acct.holdGuest=guest|0;
+  }
   acctPaint();
 }
 async function acctPost(url,body,form){
@@ -83,16 +126,16 @@ async function acctToken(){
 async function acctProfile(uid){
   const token=await acctToken();
   const r=await fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'.json?auth='+encodeURIComponent(token));
-  if(!r.ok) return '';
+  if(!r.ok) return null;
   const data=await r.json().catch(()=>null);
-  return data&&data.name||'';
+  return data&&typeof data==='object'?data:null;
 }
 async function acctClaim(uid,lower,name){
   const token=await acctToken();
   const auth='?auth='+encodeURIComponent(token);
   let r=await fetch(MP_FB_URL+'/usernames/'+lower+'.json'+auth,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(uid)});
   if(!r.ok&&r.status!==401&&r.status!==403) throw new Error('claim');
-  r=await fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'.json'+auth,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name})});
+  r=await fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'.json'+auth,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name})});
   if(!r.ok) throw new Error('profile');
 }
 async function acctDeleteAuth(){
@@ -120,7 +163,7 @@ async function acctCreate(){
     acct.user=Object.assign({name:name},tok);
     try{ await acctClaim(tok.uid,lower,name); }
     catch(e){ await acctDeleteAuth(); acctForget(); acctSay('acctcreatestat','Could not save that username. Try again.'); return; }
-    acctPersist(); acctPaint(); acctClose(); acctShow('home');
+    acctTakeCoins(null); acctClose(); acctShow('home');
   }catch(e){ acctSay('acctcreatestat',acctMapErr(e&&e.message)); }
   finally{ acctHold(false); }
 }
@@ -135,11 +178,13 @@ async function acctSignIn(){
   try{
     const tok=await acctAuth('in',acctEmail(lower),pass);
     acct.user=Object.assign({name:name},tok);
-    let saved='';
-    try{ saved=await acctProfile(tok.uid); }catch(e){}
-    if(saved) acct.user.name=saved;
-    else { try{ await acctClaim(tok.uid,lower,name); }catch(e){} }
-    acctPersist(); acctPaint(); acctClose(); acctShow('home');
+    let data;
+    try{ data=await acctProfile(tok.uid); }catch(e){ data=undefined; }
+    if(data&&data.name) acct.user.name=data.name;
+    else if(data!==undefined){ try{ await acctClaim(tok.uid,lower,name); }catch(e){} }
+    if(data!==undefined) acctTakeCoins(data&&typeof data.coins==='number'?data.coins:null);
+    else { acctPersist(); acctPaint(); }
+    acctClose(); acctShow('home');
   }catch(e){ acctSay('acctsignstat',acctMapErr(e&&e.message)); }
   finally{ acctHold(false); }
 }
@@ -154,12 +199,13 @@ async function acctRestore(){
   acctPaint();
   try{
     await acctToken();
-    const saved=await acctProfile(acct.user.uid);
-    if(saved) acct.user.name=saved;
-    acctPersist();
+    const data=await acctProfile(acct.user.uid);
+    if(data&&data.name) acct.user.name=data.name;
+    acctTakeCoins(data&&typeof data.coins==='number'?data.coins:null);
   }catch(e){
     const msg=String(e&&e.message||'');
     if(/INVALID_REFRESH_TOKEN|TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_GRANT/.test(msg)) acctForget();
+    else if(acct.user&&acct.user.coins!=null) acctTakeCoins(acct.user.coins);
   }
   acctPaint();
 }
@@ -181,7 +227,18 @@ try{
   });
   if(typeof loadSave==='function'){
     const prev=loadSave;
-    loadSave=function(){ return prev.apply(this,arguments).then(v=>{ acctRestore(); return v; }); };
+    loadSave=function(){ return prev.apply(this,arguments).then(v=>{
+      acctSaveReady=true;
+      if(acct.holdGuest!=null){
+        SAVE.coins=acct.holdGuest|0; acct.holdGuest=null;
+        try{ if(typeof saveGame==='function') saveGame(); }catch(e){}
+        acctShowCoins();
+      } else if(acct.user&&acctHavePending){
+        acctHavePending=false; acctTakeCoins(acctPendingServer);
+      } else if(acct.user&&acct.user.guestCoins!=null&&acct.user.coins!=null) acctTakeCoins(acct.user.coins);
+      acctRestore();
+      return v;
+    }); };
   }
   if(typeof acceptSaving==='function'){
     const prevOk=acceptSaving;

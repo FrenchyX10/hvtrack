@@ -32,6 +32,9 @@
         ".write": "auth != null && auth.uid == $uid",
         "name": {
           ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{3,16}$/)"
+        },
+        "coins": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999"
         }
       }
     }

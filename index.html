@@ -401,11 +401,14 @@
 <style>
   /* multiplayer lobby (js/multi.js). The solo track select is unchanged; this button sits on the title row, and the phone layouts move it above RACE. */
   #mmp{grid-column:2;grid-row:1;justify-self:end;align-self:center;z-index:4;display:flex;align-items:center;justify-content:center;min-height:44px;height:max(44px,calc(var(--u)*36));padding:0 calc(var(--u)*14);box-sizing:border-box;background:#0c1330;border:var(--u2) solid var(--gold);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*14);letter-spacing:var(--u);color:var(--gold);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-  #macct{grid-column:1;grid-row:1;justify-self:start;align-self:center;z-index:4;display:flex;align-items:center;justify-content:center;min-height:44px;max-width:calc(var(--u)*176);height:max(44px,calc(var(--u)*36));padding:0 calc(var(--u)*10);box-sizing:border-box;background:#0c1330;border:var(--u2) solid var(--gold);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*13);letter-spacing:var(--u);color:var(--gold);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #macct{grid-column:1;grid-row:1;justify-self:start;align-self:center;z-index:4;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*8);min-height:44px;max-width:calc(var(--u)*220);height:max(44px,calc(var(--u)*36));padding:0 calc(var(--u)*10);box-sizing:border-box;background:#0c1330;border:var(--u2) solid var(--gold);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*13);letter-spacing:var(--u);color:var(--gold);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overflow:hidden;white-space:nowrap}
+  #macctname{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #macctcoins{flex:none}
+  #macctcoins:empty{display:none}
   #mmp:hover,#mmp:focus,#macct:hover,#macct:focus{background:rgba(255,212,0,.12);outline:var(--u2) solid #fff;outline-offset:var(--u2)}
   #mmp:active,#macct:active{filter:brightness(.85)}
   #mmp .short{display:none}
-  body.menu #title{box-sizing:border-box;padding-left:calc(var(--u)*188);padding-right:calc(var(--u)*188)}
+  body.menu #title{box-sizing:border-box;padding-left:calc(var(--u)*232);padding-right:calc(var(--u)*232)}
   @media (max-width:720px){ #mmp .long{display:none} #mmp .short{display:inline} }
   @media (max-aspect-ratio:1/1){
     body.menu #title{padding-left:0;padding-right:0}
@@ -492,7 +495,7 @@
   <div id="iver"></div>
 </div>
 <div id="menu">
-  <button type="button" id="macct">CREATE ACCOUNT</button>
+  <button type="button" id="macct"><span id="macctname">CREATE ACCOUNT</span><span id="macctcoins"></span></button>
   <h1 id="title">HVTRACK</h1>
   <button type="button" id="mmp"><span class="long">MULTIPLAYER</span><span class="short">MULTI</span></button>
   <div id="mback" class="mbtn" role="button">&larr; BACK</div>
@@ -1203,6 +1206,7 @@ function bankCoins(n){
   if(!n) return;
   SAVE.coins=(SAVE.coins|0)+n;
   try{ if(typeof saveGame==='function') saveGame(); }catch(e){}
+  try{ if(typeof acctNoteCoins==='function') acctNoteCoins(); }catch(e){}
 }
 function payRaceCoins(){
   if(race.coinsPaid) return race.placeCoins|0;
