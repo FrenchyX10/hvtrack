@@ -422,7 +422,7 @@ function askSaving(then){
   saveAsked=true;
   const decide=yes=>{ showCookie(false); closeScreen(); (yes?acceptSaving():Promise.resolve()).then(()=>{ buildSettings(); if(then) then(); }); };
   $('dtitle').textContent='THE HUMBLE COOKIE POPUP';
-  $('dtext').textContent="Since the game runs in a browser, to save your progress or settings, it will require a non-tracking cookie. It doesn't collect any data and you can clear it at any time by going into Settings. If you reject cookies, nothing is stored and your progress is lost if you quit.\n\nTrack progress across sessions?";
+  $('dtext').textContent="Since the game runs in a browser, to save your progress or settings, it will require a non-tracking cookie. It doesn't collect any data and you can clear it at any time by going into Settings. If you reject cookies, track progress and settings are not stored and are lost if you quit. Signing in stays on this device until you sign out.\n\nTrack progress across sessions?";
   setList('dialog','dlist',[{t:'NO, DON\'T SAVE MY PROGRESS',act:()=>decide(false)},{t:'YES, REMEMBER MY PROGRESS',act:()=>decide(true)}],()=>decide(false),true); LISTS.dialog.i=-1;      // no default: the player has to pick one
   showCookie(true); openScreen('dialog');
 }

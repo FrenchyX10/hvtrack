@@ -48,8 +48,7 @@ function acctClose(){
 }
 function acctPersist(){
   try{
-    if(typeof canSave==='function'&&canSave()&&acct.user) localStorage.setItem('hv-acct',JSON.stringify(acct.user));
-    else localStorage.removeItem('hv-acct');
+    if(acct.user&&acct.user.refreshToken) localStorage.setItem('hv-acct',JSON.stringify(acct.user));
   }catch(e){}
 }
 function acctForget(){
@@ -144,18 +143,24 @@ async function acctSignIn(){
   }catch(e){ acctSay('acctsignstat',acctMapErr(e&&e.message)); }
   finally{ acctHold(false); }
 }
+let acctRestored=false;
 async function acctRestore(){
-  if(typeof canSave!=='function'||!canSave()) return;
+  if(acctRestored) return;
+  acctRestored=true;
   let raw=null;
   try{ raw=JSON.parse(localStorage.getItem('hv-acct')||'null'); }catch(e){}
   if(!raw||!raw.refreshToken||!raw.uid||!raw.name) return;
   acct.user=raw;
+  acctPaint();
   try{
     await acctToken();
     const saved=await acctProfile(acct.user.uid);
     if(saved) acct.user.name=saved;
     acctPersist();
-  }catch(e){ acctForget(); }
+  }catch(e){
+    const msg=String(e&&e.message||'');
+    if(/INVALID_REFRESH_TOKEN|TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_GRANT/.test(msg)) acctForget();
+  }
   acctPaint();
 }
 
@@ -182,9 +187,6 @@ try{
     const prevOk=acceptSaving;
     acceptSaving=function(){ return prevOk.apply(this,arguments).then(v=>{ acctPersist(); return v; }); };
   }
-  if(typeof deleteSave==='function'){
-    const prevDel=deleteSave;
-    deleteSave=function(){ acctForget(); return prevDel.apply(this,arguments); };
-  }
   acctPaint();
+  acctRestore();
 }catch(e){}
