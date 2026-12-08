@@ -324,18 +324,20 @@ function mpPaintMax(){
   }
   for(const b of host.children) b.classList.toggle('on',+b.dataset.n===mp.max);
 }
+function mpSetListed(on){
+  mp.listed=!!on;
+  mpPaintJoinMode();
+  if($('mplobby').classList.contains('on')) mpPaintLobby();
+  else if(mp.role==='host'&&mp.ready&&!mp.leaving) mpPublishOpen();
+}
 function mpPaintJoinMode(){
-  const host=$('mpjoins'); if(!host) return;
-  if(!host.childElementCount){
-    for(const mode of [['code','CODE ONLY'],['free','FREE TO JOIN']]){
-      const b=document.createElement('button'); b.type='button'; b.className='mpmax mpwide'; b.textContent=mode[1]; b.dataset.mode=mode[0];
-      b.addEventListener('click',()=>{ mp.listed=mode[0]==='free'; mpPaintJoinMode(); });
-      host.appendChild(b);
-    }
+  const on=!!mp.listed;
+  for(const [id,free] of [['mpcodeonly',false],['mpfreejoin',true],['mplobbycode',false],['mplobbyfree',true]]){
+    const b=$(id); if(b) b.classList.toggle('on', free===on);
   }
-  for(const b of host.children) b.classList.toggle('on',(b.dataset.mode==='free')===!!mp.listed);
   const note=$('mpjoinnote');
-  if(note) note.textContent=mp.listed?'Anyone can see this game and tap to join.':'Only people with the room code can join.';
+  if(note) note.textContent=on?'Anyone can see this game and tap to join.':'Only people with the room code can join.';
+  const box=$('mphow'); if(box) box.style.display=mp.role==='host'?'':'none';
 }
 function mpFail(el,text){ if($(el)) $(el).textContent=text||''; }
 
@@ -453,8 +455,14 @@ function mpIngest(msg){
   const now=performance.now(), sent=+msg.s||now;
   if(r.off==null||sent+r.off>now+1500||sent+r.off<now-8000){ r.off=now-sent; r.buf.length=0; }
   const t=sent+r.off;
-  if(r.buf.length&&t<r.buf[r.buf.length-1].t) return;
-  r.buf.push({t,x:+msg.x||0,y:+msg.y||0,z:+msg.z||0,yaw:+msg.yaw||0,ux:+msg.ux||0,uy:msg.uy==null?1:+msg.uy,uz:+msg.uz||0,st:+msg.st||0,sp:+msg.sp||0,n:msg.n?1:0,w:msg.w?1:0});
+  if(r.buf.length&&t<=r.buf[r.buf.length-1].t) return;
+  const prev=r.buf.length?r.buf[r.buf.length-1]:null;
+  const num=(v,d)=>(v==null||!Number.isFinite(+v))?d:+v;
+  r.buf.push({t,
+    x:num(msg.x,prev?prev.x:0), y:num(msg.y,prev?prev.y:0), z:num(msg.z,prev?prev.z:0),
+    yaw:num(msg.yaw,prev?prev.yaw:0), ux:num(msg.ux,prev?prev.ux:0),
+    uy:num(msg.uy,prev?prev.uy:1), uz:num(msg.uz,prev?prev.uz:0),
+    st:num(msg.st,prev?prev.st:0), sp:num(msg.sp,prev?prev.sp:0), n:msg.n?1:0, w:msg.w?1:0});
   if(r.buf.length>16) r.buf.shift();
   r.prog=+msg.p||0; r.lap=msg.lap||1; r.fin=!!msg.fin; r.finT=+msg.ft||0; r.nitro=!!msg.n;
 }
@@ -469,6 +477,15 @@ function mpBlend(buf,now){
   return {x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u),z:lerp(a.z,b.z,u),yaw:a.yaw+angDiff(b.yaw,a.yaw)*u,
     ux:ux/ul,uy:uy/ul,uz:uz/ul,st:lerp(a.st,b.st,u),sp:lerp(a.sp,b.sp,u),n:b.n,w:b.w};
 }
+// iPad rooms arrive a few times a second. A straight blend between those samples cuts through hills, so the car is put back on the road unless it is clearly airborne.
+function mpPlant(s){
+  if(!s||typeof groundInfo!=='function') return s;
+  let g; try{ g=groundInfo(s.x,s.z,s.yaw,s.y); }catch(e){ return s; }
+  if(!g||!Number.isFinite(g.h)||!(g.ny>0.15)) return s;
+  if(s.y-g.h>2) return s;
+  return {x:s.x,y:g.h,z:s.z,yaw:s.yaw,ux:g.nx,uy:g.ny,uz:g.nz,st:s.st,sp:s.sp,n:s.n,w:s.w};
+}
+function mpPose(r,now){ const s=mpBlend(r.buf,now); return s?mpPlant(s):null; }
 function mpState(){
   let prog=0; try{ prog=playerProg(); }catch(e){}
   return {t:'st',s:performance.now(),slot:mp.slot,
@@ -502,7 +519,7 @@ function mpOrder(){
 function mpNitroFx(){
   const now=performance.now();
   for(const r of mp.remotes.values()){
-    const s=mpBlend(r.buf,now); if(!s||s.w||!r.nitro) continue;
+    const s=mpPose(r,now); if(!s||s.w||!r.nitro) continue;
     emit(s.x-Math.sin(s.yaw)*2.1,s.y+.45,s.z-Math.cos(s.yaw)*2.1,-Math.sin(s.yaw)*10,rr(1,4),-Math.cos(s.yaw)*10,.22,.16,[1,.45,.05],{grav:8,a:.85,hot:true});
   }
 }
@@ -707,7 +724,7 @@ function mpDrawRemotes(drawCar){
   try{
     const now=performance.now();
     for(const r of mp.remotes.values()){
-      const s=mpBlend(r.buf,now); if(!s) continue;
+      const s=mpPose(r,now); if(!s) continue;
       const c=r.vis; c.x=s.x; c.y=s.y; c.z=s.z; c.yaw=s.yaw; c.ux=s.ux; c.uy=s.uy; c.uz=s.uz; c.steer=s.st; c.spin=s.sp; c.nitroOn=!!s.n; c.wreckT=s.w?1:0;
       if(s.w||Math.hypot(c.x-car.x,c.z-car.z)>700) continue;
       if(Math.hypot(c.x-car.x,c.z-car.z)<220){
@@ -750,7 +767,7 @@ function mpPresent(){
     }
     const now=performance.now(); let html='';
     for(const r of mp.remotes.values()){
-      const s=mpBlend(r.buf,now); if(!s) continue;
+      const s=mpPose(r,now); if(!s) continue;
       const p=mpProject(s.x,s.y+2.8,s.z); if(!p||p.x<-40||p.y<-40||p.x>innerWidth+40||p.y>innerHeight+40) continue;
       const dist=Math.hypot(s.x-cam.pos[0],s.z-cam.pos[2]); if(dist>420) continue;
       const fs=clamp(20-dist*0.03,11,18);
@@ -800,10 +817,31 @@ function mpFbSet(node, parts, data){
   mpFbSet(node[k], parts.slice(1), data);
   return node;
 }
-function mpFbApply(path, data){
-  if(!mp.fbSnap) mp.fbSnap={};
+function mpFbPatch(node, parts, data){
+  if(!node||typeof node!=='object'||Array.isArray(node)) node={};
+  if(!parts.length){
+    if(!data||typeof data!=='object'||Array.isArray(data)) return data==null?{}:data;
+    for(const k of Object.keys(data)){ if(data[k]==null) delete node[k]; else node[k]=data[k]; }
+    return node;
+  }
+  const k=parts[0], rest=parts.slice(1);
+  if(!rest.length){
+    if(data==null) delete node[k];
+    else if(data&&typeof data==='object'&&!Array.isArray(data)){
+      if(!node[k]||typeof node[k]!=='object'||Array.isArray(node[k])) node[k]={};
+      for(const c of Object.keys(data)){ if(data[c]==null) delete node[k][c]; else node[k][c]=data[c]; }
+    }else node[k]=data;
+    return node;
+  }
+  if(!node[k]||typeof node[k]!=='object'||Array.isArray(node[k])) node[k]={};
+  mpFbPatch(node[k], rest, data);
+  return node;
+}
+function mpFbApply(path, data, merge){
+  if(!mp.fbSnap||typeof mp.fbSnap!=='object') mp.fbSnap={};
   const parts=String(path||'/').split('/').filter(Boolean);
-  if(!parts.length) mp.fbSnap=data||{};
+  if(!parts.length) mp.fbSnap=merge?mpFbPatch(mp.fbSnap, [], data):data||{};
+  else if(merge) mpFbPatch(mp.fbSnap, parts, data);
   else mpFbSet(mp.fbSnap, parts, data);
   mpFbSync();
 }
@@ -839,13 +877,13 @@ function mpFbListen(code){
   if(mp.fbEs){ try{ mp.fbEs.close(); }catch(e){} }
   const es=new EventSource(mpFbUrl('hvrooms/'+code));
   mp.fbEs=es; mp.fbWatch=Date.now();
-  const on=ev=>{
+  const on=(ev,merge)=>{
     if(mp.fbEs!==es||mp.leaving) return;
     let msg; try{ msg=JSON.parse(ev.data); }catch(e){ return; }
-    mpFbApply(msg.path||'/', msg.data);
+    mpFbApply(msg.path||'/', msg.data, merge);
   };
-  es.addEventListener('put', on);
-  es.addEventListener('patch', on);
+  es.addEventListener('put', ev=>on(ev,false));
+  es.addEventListener('patch', ev=>on(ev,true));
   es.onerror=()=>{ if(mp.fbEs===es&&!mp.leaving&&mp.phase==='lobby') mpFail('mplobbystat','Connection trouble.'); };
   if(mp.fbTimer) clearInterval(mp.fbTimer);
   mp.fbTimer=setInterval(()=>{
@@ -943,6 +981,10 @@ try{
   $('mpjoinback').addEventListener('click',()=>{ mp.tok=(mp.tok||0)+1; mp.dropReason=''; mpDestroy(); mp.role=''; $('mpdojoin').disabled=false; mpShow('home'); });
   $('mpmapprev').addEventListener('click',()=>{ const n=mpMaps().length; mp.mapIndex=(mp.mapIndex-1+n)%n; mpPaintMap(); });
   $('mpmapnext').addEventListener('click',()=>{ const n=mpMaps().length; mp.mapIndex=(mp.mapIndex+1)%n; mpPaintMap(); });
+  $('mpcodeonly').addEventListener('click',()=>mpSetListed(false));
+  $('mpfreejoin').addEventListener('click',()=>mpSetListed(true));
+  $('mplobbycode').addEventListener('click',()=>mpSetListed(false));
+  $('mplobbyfree').addEventListener('click',()=>mpSetListed(true));
   $('mpdocreate').addEventListener('click',mpCreate);
   $('mpdojoin').addEventListener('click',mpJoin);
   $('mpstart').addEventListener('click',mpStart);

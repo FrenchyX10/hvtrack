@@ -415,7 +415,8 @@
     #mmp{grid-column:1/-1;grid-row:3;justify-self:stretch;width:100%;margin:0;height:max(44px,calc(var(--u)*40));font-size:calc(var(--u)*16)}
     #mmp .long{display:inline} #mmp .short{display:none}
   }
-  #mp{z-index:35;overflow-y:auto;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + var(--u12)) calc(env(safe-area-inset-right) + var(--u12)) calc(env(safe-area-inset-bottom) + var(--u12)) calc(env(safe-area-inset-left) + var(--u12));touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #mp{z-index:35;overflow-y:auto;justify-content:flex-start;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + var(--u12)) calc(env(safe-area-inset-right) + var(--u12)) calc(env(safe-area-inset-bottom) + var(--u12)) calc(env(safe-area-inset-left) + var(--u12));touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #mp>.goldh,#mp>.mppane{flex:none}
   #mp .goldh{font-size:calc(var(--u)*48);margin-bottom:var(--u8)}
   .mppane{display:none;width:min(92vw,calc(var(--u)*460));flex-direction:column;gap:calc(var(--u)*12);align-items:stretch}
   .mppane.on{display:flex}
@@ -432,8 +433,7 @@
   .mpmap{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:var(--u6);background:var(--panel);border:var(--u2) solid var(--line);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*20);letter-spacing:var(--u);line-height:1.15}
   .mpmaxes{display:flex;gap:var(--u6)}
   .mpmax{flex:1;min-height:48px;background:#0c1330;border:var(--u2) solid #3a4a7c;color:#c4cde6;font-family:var(--display);font-size:calc(var(--u)*18);cursor:pointer;touch-action:manipulation}
-  .mpmax.on{border-color:var(--gold);color:var(--gold);background:rgba(255,212,0,.12)}
-  .mpmax.mpwide{font-size:calc(var(--u)*13);letter-spacing:.5px;padding:0 4px}
+  .mpmax.on,#mp .popt.on{border-color:var(--gold);color:var(--gold);background:rgba(255,212,0,.16)}
   .mpstat{min-height:calc(var(--u)*18);font-size:calc(var(--u)*13);font-weight:700;color:#ffb040;text-align:center}
   .mpcode{font-family:var(--display);font-weight:400;font-size:clamp(28px,calc(var(--u)*40),52px);letter-spacing:var(--u2);text-align:center;user-select:all;-webkit-user-select:all;background:var(--goldtxt);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(var(--u2) var(--u2) 0 #a00)}
   .mpmeta{text-align:center;font-size:calc(var(--u)*14);font-weight:700;letter-spacing:var(--u);color:var(--ink)}
@@ -524,7 +524,8 @@
     </div>
     <div class="mpfield"><span>MAX PLAYERS</span><div class="mpmaxes" id="mpmaxes"></div></div>
     <div class="mpfield"><span>WHO CAN JOIN</span>
-      <div class="mpmaxes" id="mpjoins"></div>
+      <button type="button" class="popt on" id="mpcodeonly">CODE ONLY</button>
+      <button type="button" class="popt" id="mpfreejoin">FREE TO JOIN</button>
       <p class="mpnote" id="mpjoinnote">Only people with the room code can join.</p>
     </div>
     <button type="button" class="popt" id="mpdocreate">CREATE ROOM</button>
@@ -546,6 +547,10 @@
     <div id="mpcode" class="mpcode"></div>
     <div id="mpmeta" class="mpmeta"></div>
     <div id="mpplist" aria-live="polite"></div>
+    <div id="mphow" class="mpfield" style="display:none"><span>WHO CAN JOIN</span>
+      <button type="button" class="popt on" id="mplobbycode">CODE ONLY</button>
+      <button type="button" class="popt" id="mplobbyfree">FREE TO JOIN</button>
+    </div>
     <div id="mpwait">Waiting for host...</div>
     <button type="button" class="popt" id="mpstart">START RACE</button>
     <button type="button" class="popt" id="mpleave">LEAVE ROOM</button>
