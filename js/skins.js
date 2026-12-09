@@ -543,7 +543,7 @@ function shopOpen(){
   el.classList.add('show'); shopView='buy'; shopSay(''); shopPaint();
 }
 function shopClose(){ shopSpinOn=false; const el=$('shop'); if(el) el.classList.remove('show'); }
-function shopShow(view){ shopView=view==='skins'?'skins':'buy'; shopSay(''); shopPaint(); }
+function shopShow(view){ shopView=view==='skins'?'skins':view==='limited'?'limited':'buy'; shopSay(''); shopPaint(); }
 function skinBuy(id){
   const s=skinById(id);
   if(!s||!(s.price>0)||skinOwnedMap()[id]) return;
@@ -586,20 +586,19 @@ function shopCard(s, owned, eq){
 function shopPaint(){
   const list=$('shoplist'); if(!list) return;
   const owned=skinOwnedMap(), eq=skinEquipped();
-  $('shoptit').textContent=shopView==='skins'?'CAR SKINS':'SHOP';
+  $('shoptit').textContent=shopView==='skins'?'CAR SKINS':shopView==='limited'?'LIMITEDS':'SHOP';
   const coins=$('shopcoins');
   if(coins) coins.innerHTML='<i class="shopcoin" aria-hidden="true"></i>'+(SAVE.coins|0);
   $('shopbuytab').classList.toggle('on', shopView==='buy');
   $('shopskintab').classList.toggle('on', shopView==='skins');
+  $('shoplimtab').classList.toggle('on', shopView==='limited');
   list.innerHTML='';
-  const show=shopView==='skins'?SKIN_LIST.filter(s=>owned[s.id]):SKIN_LIST.filter(s=>!s.limited);
-  for(const s of show) list.appendChild(shopCard(s, !!owned[s.id], s.id===eq));
-  if(shopView==='buy'){
-    const h=document.createElement('div'); h.className='skhead'; h.textContent='LIMITED EDITION';
+  const show=shopView==='skins'?SKIN_LIST.filter(s=>owned[s.id]):shopView==='limited'?SKIN_LIST.filter(s=>s.limited):SKIN_LIST.filter(s=>!s.limited);
+  if(shopView==='limited'){
     const g=document.createElement('p'); g.className='skgone'; g.textContent='GONE DECEMBER 20TH';
-    list.appendChild(h); list.appendChild(g);
-    for(const s of SKIN_LIST) if(s.limited) list.appendChild(shopCard(s, !!owned[s.id], s.id===eq));
+    list.appendChild(g);
   }
+  for(const s of show) list.appendChild(shopCard(s, !!owned[s.id], s.id===eq));
   shopSpinStart();
 }
 
@@ -609,6 +608,7 @@ try{
   $('shopback').addEventListener('click', shopClose);
   $('shopbuytab').addEventListener('click', ()=>shopShow('buy'));
   $('shopskintab').addEventListener('click', ()=>shopShow('skins'));
+  $('shoplimtab').addEventListener('click', ()=>shopShow('limited'));
   $('shoplist').addEventListener('click', e=>{
     const b=e.target.closest('button'); if(!b||!b.dataset.act) return;
     if(b.dataset.act==='buy') skinBuy(b.dataset.id);

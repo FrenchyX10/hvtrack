@@ -430,9 +430,11 @@
   #shopcoins{margin:0 0 var(--u8);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*20);letter-spacing:var(--u);color:var(--gold)}
   .shopcoin{display:inline-block;width:calc(var(--u)*14);height:calc(var(--u)*14);border-radius:50%;margin-right:calc(var(--u)*6);vertical-align:-2px;background:radial-gradient(circle at 35% 30%,#fff6a0,#ffd400 46%,#c68600 78%);box-shadow:inset 0 0 0 1px rgba(90,40,0,.7)}
   #shop>.goldh,#shopcoins,#shopbar,#shoplist,#shopstat{width:min(100%,calc(var(--u)*560));max-width:100%;margin-left:auto;margin-right:auto;box-sizing:border-box}
-  #shopbar{display:flex;gap:var(--u8);margin-bottom:var(--u10)}
-  #shopbar .popt{flex:1;min-height:44px;box-sizing:border-box;font-size:calc(var(--u)*15);padding:var(--u4) var(--u8)}
+  #shopbar{display:flex;flex-wrap:wrap;gap:var(--u8);margin-bottom:var(--u10)}
+  #shopbar .popt{flex:1 1 calc(var(--u)*100);min-width:0;min-height:44px;box-sizing:border-box;font-size:calc(var(--u)*14);letter-spacing:0;padding:var(--u4) var(--u4);white-space:nowrap}
   #shopbar .popt.on{border-color:var(--gold);color:var(--gold)}
+  #shopbar #shoplimtab,#shopbar #shoplimtab:hover{border-color:rgb(255,40,55);color:rgb(255,70,82)}
+  #shopbar #shoplimtab.on,#shopbar #shoplimtab.on:hover{border-color:rgb(255,40,55);color:rgb(255,70,82);background:rgba(255,40,55,.22)}
   #shoplist{display:flex;flex-direction:column;gap:var(--u8)}
   .skcard{display:flex;align-items:center;gap:var(--u10);max-width:100%;box-sizing:border-box;padding:var(--u8);background:#0c1330;border:var(--u2) solid #3a4a7c;text-align:left}
   .skprev{display:block;width:calc(var(--u)*108);height:calc(var(--u)*72);flex:none;background:#0a1024;border:var(--u2) solid #3a4a7c;image-rendering:crisp-edges;image-rendering:pixelated}
@@ -566,6 +568,7 @@
   <div id="shopbar">
     <button type="button" id="shopbuytab" class="popt on">SHOP</button>
     <button type="button" id="shopskintab" class="popt">CAR SKINS</button>
+    <button type="button" id="shoplimtab" class="popt">LIMITEDS</button>
     <button type="button" id="shopback" class="popt">BACK</button>
   </div>
   <div id="shoplist"></div>
