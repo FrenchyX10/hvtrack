@@ -453,12 +453,12 @@ function mpPaintLobby(){
     d.innerHTML='<i style="background:'+mpHex(p.slot)+'"></i>'+mpNameBlock(p.name,who)+(p.host?'<span class="you">HOST</span>':self?'<span class="you">YOU</span>':'');
     host.appendChild(d);
   }
-  const hosting=mp.role==='host';
+  const hosting=mp.role==='host', alone=mp.roster.length<2;
   $('mpstart').style.display=hosting?'':'none';
-  $('mpwait').style.display=hosting?'none':'';
-  $('mpwait').textContent=mp.racingWait?'Race in progress. Waiting for the next start.':'Waiting for host...';
-  $('mpstart').disabled=!mp.ready;
-  $('mpstart').classList.toggle('off',!mp.ready);
+  $('mpwait').style.display=(hosting&&!alone)?'none':'';
+  $('mpwait').textContent=hosting?'Waiting for another player...':(mp.racingWait?'Race in progress. Waiting for the next start.':'Waiting for host...');
+  $('mpstart').disabled=!mp.ready||alone;
+  $('mpstart').classList.toggle('off',!mp.ready||alone);
   if(mp.role==='host'&&mp.ready) mpPublishOpen();
 }
 function mpNote(text){
@@ -788,7 +788,7 @@ function mpLeaveRoom(){
   mpShow('home');
 }
 function mpStart(){
-  if(mp.role!=='host'||!mp.ready) return;
+  if(mp.role!=='host'||!mp.ready||mp.roster.length<2) return;
   const goAt=Date.now()+6000, map=mpMapId();
   if(mp.via==='fb'){
     mpFbSend(mp.code+'/meta', 'PUT', mpFbMeta({phase:'race', map:map, at:goAt}));
