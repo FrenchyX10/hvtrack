@@ -57,7 +57,7 @@ function acctPersist(){
     if(acct.user&&acct.user.refreshToken) localStorage.setItem('hv-acct',JSON.stringify(acct.user));
   }catch(e){}
 }
-let acctSaveReady=false, acctHavePending=false, acctPendingServer=null, acctCoinTimer=0;
+let acctSaveReady=false, acctHavePending=false, acctPendingServer=null, acctCoinTimer=0, acctSkinWait=false, acctSkinPending=null;
 function acctShowCoins(){
   acctPaint();
   try{ if(typeof refreshMenu==='function'&&document.body.className==='menu') refreshMenu(); }catch(e){}
@@ -76,6 +76,33 @@ function acctNoteCoins(){
     })).catch(()=>{});
   }, 350);
 }
+function acctStashSkins(){
+  if(!acct.user||acct.user.guestSkins!=null||typeof skinPack!=='function') return;
+  const p=skinPack();
+  acct.user.guestSkin=p.skin;
+  acct.user.guestSkins=p.skins;
+}
+function acctApplySkins(data){
+  if(!acct.user||typeof skinInstall!=='function'||typeof skinPack!=='function') return;
+  if(!acctSaveReady){ acctSkinWait=true; acctSkinPending=data; return; }
+  acctSkinWait=false;
+  acctStashSkins();
+  const has=!!(data&&typeof data.skins==='string'&&data.skins);
+  if(has){
+    skinInstall(data.skin, data.skins);
+    const p=skinPack();
+    acct.user.skin=p.skin; acct.user.skins=p.skins; acctPersist();
+  } else acctNoteSkins();
+}
+function acctNoteSkins(){
+  if(!acct.user||!acct.user.uid||typeof skinPack!=='function') return;
+  const p=skinPack();
+  acct.user.skin=p.skin; acct.user.skins=p.skins; acctPersist();
+  const uid=acct.user.uid, skin=p.skin, skins=p.skins;
+  acctToken().then(token=>fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'.json?auth='+encodeURIComponent(token),{
+    method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({skin:skin, skins:skins})
+  })).catch(()=>{});
+}
 // The account total replaces the on-screen total while signed in. Guest coins on this device come back at sign-out.
 // A new account with no saved total takes the coins already on this device.
 function acctTakeCoins(serverCoins){
@@ -92,12 +119,17 @@ function acctTakeCoins(serverCoins){
 }
 function acctForget(){
   const guest=acct.user?acct.user.guestCoins:null;
+  const gSkin=acct.user&&acct.user.guestSkins!=null?{skin:acct.user.guestSkin,skins:acct.user.guestSkins}:null;
   clearTimeout(acctCoinTimer);
-  acct.user=null; acct.busy=false; acctHavePending=false;
+  acct.user=null; acct.busy=false; acctHavePending=false; acctSkinWait=false;
   try{ localStorage.removeItem('hv-acct'); }catch(e){}
   if(guest!=null){
     if(acctSaveReady){ SAVE.coins=guest|0; try{ if(typeof saveGame==='function') saveGame(); }catch(e){} acctShowCoins(); }
     else acct.holdGuest=guest|0;
+  }
+  if(gSkin&&typeof skinInstall==='function'){
+    if(acctSaveReady) skinInstall(gSkin.skin, gSkin.skins);
+    else acct.holdSkins=gSkin;
   }
   acctPaint();
 }
@@ -165,7 +197,7 @@ async function acctCreate(){
     acct.user=Object.assign({name:name},tok);
     try{ await acctClaim(tok.uid,lower,name); }
     catch(e){ await acctDeleteAuth(); acctForget(); acctSay('acctcreatestat','Could not save that username. Try again.'); return; }
-    acctTakeCoins(null); acctClose(); acctShow('home');
+    acctTakeCoins(null); acctApplySkins(null); acctClose(); acctShow('home');
   }catch(e){ acctSay('acctcreatestat',acctMapErr(e&&e.message)); }
   finally{ acctHold(false); }
 }
@@ -184,7 +216,7 @@ async function acctSignIn(){
     try{ data=await acctProfile(tok.uid); }catch(e){ data=undefined; }
     if(data&&data.name) acct.user.name=data.name;
     else if(data!==undefined){ try{ await acctClaim(tok.uid,lower,name); }catch(e){} }
-    if(data!==undefined) acctTakeCoins(data&&typeof data.coins==='number'?data.coins:null);
+    if(data!==undefined){ acctTakeCoins(data&&typeof data.coins==='number'?data.coins:null); acctApplySkins(data); }
     else { acctPersist(); acctPaint(); }
     acctClose(); acctShow('home');
   }catch(e){ acctSay('acctsignstat',acctMapErr(e&&e.message)); }
@@ -204,10 +236,14 @@ async function acctRestore(){
     const data=await acctProfile(acct.user.uid);
     if(data&&data.name) acct.user.name=data.name;
     acctTakeCoins(data&&typeof data.coins==='number'?data.coins:null);
+    acctApplySkins(data);
   }catch(e){
     const msg=String(e&&e.message||'');
     if(/INVALID_REFRESH_TOKEN|TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_GRANT/.test(msg)) acctForget();
-    else if(acct.user&&acct.user.coins!=null) acctTakeCoins(acct.user.coins);
+    else {
+      if(acct.user&&acct.user.coins!=null) acctTakeCoins(acct.user.coins);
+      if(acct.user&&typeof acct.user.skins==='string'&&typeof skinInstall==='function') skinInstall(acct.user.skin, acct.user.skins);
+    }
   }
   acctPaint();
 }
@@ -238,6 +274,9 @@ try{
       } else if(acct.user&&acctHavePending){
         acctHavePending=false; acctTakeCoins(acctPendingServer);
       } else if(acct.user&&acct.user.guestCoins!=null&&acct.user.coins!=null) acctTakeCoins(acct.user.coins);
+      if(acct.holdSkins&&typeof skinInstall==='function'){
+        const h=acct.holdSkins; acct.holdSkins=null; skinInstall(h.skin, h.skins);
+      } else if(acctSkinWait){ acctSkinWait=false; acctApplySkins(acctSkinPending); }
       acctRestore();
       return v;
     }); };

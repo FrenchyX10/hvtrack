@@ -37,8 +37,14 @@ function mpPaintAcctHint(){
   const a=mpAccountName();
   for(const id of ['mpacctc','mpacctj']){ const el=$(id); if(!el) continue; el.textContent=a; }
 }
+function mpCarMesh(kind, slot, skin){
+  if(kind&&typeof f80GL!=='undefined') return f80GL;
+  try{ if(skin&&typeof skinMesh==='function'){ const g=skinMesh(skin); if(g) return g; } }catch(e){}
+  return carGLs[(slot|0)%carGLs.length];
+}
 function mpLocalMesh(){
   if(mpRacing()&&mpIsF80(mp.name)&&typeof f80GL!=='undefined') return f80GL;
+  try{ if(typeof skinMesh==='function'){ const g=skinMesh(typeof skinEquipped==='function'?skinEquipped():''); if(g) return g; } }catch(e){}
   return mpRacing()?carGLs[(mp.slot||0)%carGLs.length]:carGLs[0];
 }
 function mpEsc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -502,7 +508,7 @@ function mpBeginRace(mapId,goAt){
 }
 
 function mpMakeRemote(id,name,slot){
-  return {id,name:name||'Racer',slot:slot|0,kind:0,buf:[],off:null,prog:0,lap:1,fin:false,finT:0,nitro:false,
+  return {id,name:name||'Racer',slot:slot|0,kind:0,skin:'',buf:[],off:null,prog:0,lap:1,fin:false,finT:0,nitro:false,
     vis:{x:0,y:0,z:0,yaw:0,ux:0,uy:1,uz:0,steer:0,spin:0,wreckT:0,nitroOn:false,fireSafe:0,inv:0}};
 }
 function mpRemote(id,name,slot,acctName){
@@ -518,6 +524,7 @@ function mpIngest(msg){
   const info=mp.roster.find(p=>p.id===msg.id);
   const r=mpRemote(msg.id,info&&info.name,info?info.slot:msg.slot,info&&info.acct);
   if(msg.k!=null) r.kind=msg.k?1:0;
+  if(msg.sk!=null) r.skin=(typeof skinKnown==='function'&&skinKnown(msg.sk))?String(msg.sk):'';
   const now=performance.now(), sent=+msg.s||now;
   if(r.off==null||sent+r.off>now+1500||sent+r.off<now-8000){ r.off=now-sent; r.buf.length=0; }
   const t=sent+r.off;
@@ -563,7 +570,7 @@ function mpState(){
     ux:+car.ux.toFixed(2),uy:+car.uy.toFixed(2),uz:+car.uz.toFixed(2),
     st:+car.steer.toFixed(2),sp:+(car.spin||0).toFixed(2),n:car.nitroOn?1:0,w:car.wreckT>0?1:0,
     p:+prog.toFixed(4),lap:race.lap|0,fin:race.state==='finished'?1:0,ft:+(race.finishT||0).toFixed(3),
-    k:mpIsF80(mp.name)?1:0};
+    k:mpIsF80(mp.name)?1:0,sk:(typeof skinEquipped==='function')?skinEquipped():''};
 }
 function mpSend(){
   if(!mpRacing()) return;
@@ -837,7 +844,7 @@ function mpDrawRemotes(drawCar){
         updateShadow(c); drawMesh(shadowBufs,M4.ident(),0.38);
         gl.depthMask(true); gl.disable(gl.BLEND);
       }
-      drawCar(c,(r.kind&&typeof f80GL!=='undefined')?f80GL:carGLs[r.slot%carGLs.length]);
+      drawCar(c,mpCarMesh(r.kind, r.slot, r.skin));
     }
   }catch(err){
     try{ gl.depthMask(true); gl.disable(gl.BLEND); }catch(e){}
@@ -1069,7 +1076,7 @@ function mpFbSendCar(st){
   mp.fbBusy=true; mp.fbCarAt=now;
   mpFbSend(mp.code+'/cars/'+mp.fbId, 'PATCH', {
     s:st.s, x:st.x, y:st.y, z:st.z, yaw:st.yaw, ux:st.ux, uy:st.uy, uz:st.uz,
-    st:st.st, sp:st.sp, n:st.n, w:st.w, p:st.p, lap:st.lap, fin:st.fin, ft:st.ft, slot:st.slot, k:st.k
+    st:st.st, sp:st.sp, n:st.n, w:st.w, p:st.p, lap:st.lap, fin:st.fin, ft:st.ft, slot:st.slot, k:st.k, sk:st.sk||''
   }).catch(()=>{}).then(()=>{ mp.fbBusy=false; });
 }
 

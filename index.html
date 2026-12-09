@@ -403,7 +403,10 @@
   #macctcoins{flex:none;display:inline-flex;align-items:center;gap:calc(var(--u)*4)}
   #macctcoins[hidden]{display:none}
   #macctcoin{width:calc(var(--u)*13);height:calc(var(--u)*13);border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff6a0,#ffd400 46%,#c68600 78%);box-shadow:inset 0 0 0 1px rgba(90,40,0,.7)}
-  #mmp:hover,#mmp:focus,#macct:hover,#macct:focus{background:rgba(255,212,0,.12);outline:var(--u2) solid #fff;outline-offset:var(--u2)}
+  #mshop{flex:none;display:flex;align-items:center;justify-content:center;height:calc(var(--u)*30);min-height:36px;box-sizing:border-box;background:#0c1330;border:var(--u2) solid var(--gold);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*14);letter-spacing:var(--u);color:var(--gold);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #mshop:hover,#mshop:focus,#mmp:hover,#mmp:focus,#macct:hover,#macct:focus{background:rgba(255,212,0,.12);outline:var(--u2) solid #fff;outline-offset:var(--u2)}
+  #mshop:active{filter:brightness(.85)}
+  @media (hover:none){#mshop{min-height:44px;height:max(44px,calc(var(--u)*32))}}
   #mmp:active,#macct:active{filter:brightness(.85)}
   #mmp .short{display:none}
   body.menu #title{box-sizing:border-box;padding-left:calc(var(--u)*232);padding-right:calc(var(--u)*232)}
@@ -422,6 +425,26 @@
     #mmp{grid-column:2;grid-row:3;justify-self:stretch;width:auto;margin:0;height:max(44px,calc(var(--u)*40));font-size:calc(var(--u)*16)}
     #mmp .long{display:inline} #mmp .short{display:none}
   }
+  #shop{z-index:36;overflow-y:auto;align-items:stretch;justify-content:flex-start;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + var(--u12)) calc(env(safe-area-inset-right) + var(--u12)) calc(env(safe-area-inset-bottom) + var(--u12)) calc(env(safe-area-inset-left) + var(--u12));touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #shop>.goldh{font-size:calc(var(--u)*44);margin:var(--u8) 0 var(--u4)}
+  #shopcoins{margin:0 0 var(--u8);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*20);letter-spacing:var(--u);color:var(--gold)}
+  .shopcoin{display:inline-block;width:calc(var(--u)*14);height:calc(var(--u)*14);border-radius:50%;margin-right:calc(var(--u)*6);vertical-align:-2px;background:radial-gradient(circle at 35% 30%,#fff6a0,#ffd400 46%,#c68600 78%);box-shadow:inset 0 0 0 1px rgba(90,40,0,.7)}
+  #shop>.goldh,#shopcoins,#shopbar,#shoplist,#shopstat{width:min(100%,calc(var(--u)*560));max-width:100%;margin-left:auto;margin-right:auto;box-sizing:border-box}
+  #shopbar{display:flex;gap:var(--u8);margin-bottom:var(--u10)}
+  #shopbar .popt{flex:1;min-height:44px;box-sizing:border-box;font-size:calc(var(--u)*15);padding:var(--u4) var(--u8)}
+  #shopbar .popt.on{border-color:var(--gold);color:var(--gold)}
+  #shoplist{display:flex;flex-direction:column;gap:var(--u8)}
+  .skcard{display:flex;align-items:center;gap:var(--u10);max-width:100%;box-sizing:border-box;padding:var(--u8);background:#0c1330;border:var(--u2) solid #3a4a7c;text-align:left}
+  .sksw{position:relative;width:calc(var(--u)*64);height:calc(var(--u)*36);flex:none;border-radius:calc(var(--u)*4);box-shadow:inset 0 0 0 2px rgba(0,0,0,.5)}
+  .sksw b{position:absolute;left:12%;right:12%;top:42%;height:18%;border-radius:2px}
+  .skmeta{flex:1;min-width:0}
+  .skmeta b{display:block;font-family:var(--display);font-weight:400;letter-spacing:var(--u);font-size:calc(var(--u)*16);color:var(--ink)}
+  .skmeta span{display:block;color:var(--dim);font-size:calc(var(--u)*12);font-weight:600;line-height:1.25}
+  .skact{flex:none;min-width:calc(var(--u)*78);min-height:44px;padding:0 var(--u6);box-sizing:border-box;background:#10182e;border:var(--u2) solid var(--gold);color:var(--gold);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*13);letter-spacing:var(--u);white-space:nowrap;cursor:pointer}
+  .skact.off,.skact:disabled{border-color:#3a4a7c;color:#6a7696;cursor:default}
+  .skhead{margin:var(--u8) 0 0;text-align:center;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*18);letter-spacing:var(--u);color:#ff5b6a}
+  .skgone{margin:0 0 var(--u4);text-align:center;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*14);letter-spacing:var(--u);color:#7dff9a}
+  #shopstat{min-height:calc(var(--u)*18);margin:var(--u8) 0 0;color:#ffd400;font-size:calc(var(--u)*13);font-weight:700}
   #acct{z-index:36;overflow-y:auto;justify-content:flex-start;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + var(--u12)) calc(env(safe-area-inset-right) + var(--u12)) calc(env(safe-area-inset-bottom) + var(--u12)) calc(env(safe-area-inset-left) + var(--u12));touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #acct>.goldh,#acct>.mppane{flex:none}
   #acct .goldh{font-size:calc(var(--u)*44);margin:var(--u12) 0 var(--u8)}
@@ -490,6 +513,10 @@
   #mpodpay{text-align:center;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*18);letter-spacing:var(--u);color:var(--gold)}
   #mpodpay:empty{display:none}
   #mpodbtn{min-height:52px;margin-top:var(--u8)}
+  @media (max-aspect-ratio:1/1){
+    #mshop{position:absolute;z-index:6;left:calc(env(safe-area-inset-left) + var(--u8));width:calc(50% - env(safe-area-inset-left) - var(--u16));bottom:calc(env(safe-area-inset-bottom) + max(48px,var(--u)*50) + var(--u8));height:max(48px,calc(var(--u)*48))}
+    #mmp{width:calc(50% - var(--u8));justify-self:end}
+  }
 </style>
 </head>
 <body>
@@ -511,6 +538,7 @@
     <div class="sarrow" id="dnext" role="button" aria-label="Harder"><svg viewBox="0 0 24 24"><path d="M9 3l9 9-9 9"/></svg></div>
   </div>
   <div id="trackcol">
+    <button type="button" id="mshop">SHOP</button>
     <div id="special" role="group" aria-label="Special maps"><div class="sechead">SPECIAL MAPS</div><div id="sgrid"></div></div>
     <div id="normal" role="group" aria-label="Normal maps"><div class="sechead">NORMAL MAPS</div><div id="grid" role="group" aria-label="All tracks"></div></div>
   </div>
@@ -531,6 +559,17 @@
 <div id="credits" class="scrn" role="dialog" aria-label="Credits"><h2 id="ctit" class="goldh">CREDITS</h2><div id="clines"></div><div id="clist" class="olist"></div><div id="chint" class="uhint"></div></div>
 <div id="controls" class="scrn" role="dialog" aria-label="Controls"><h2 id="ktit" class="goldh">CONTROLS</h2><div id="ktable"></div><div id="kbtns"><div id="kreset" class="popt" role="button">RESET TO DEFAULTS</div><div id="kback" class="popt" role="button">BACK</div></div><div id="knote" aria-live="polite"></div><div id="khint" class="uhint"></div></div>
 <div id="dialog" class="dimmed" role="alertdialog" aria-modal="true"><div class="box"><h2 id="dtitle" class="goldh" style="font-size:calc(var(--u)*30)"></h2><canvas id="dcookie" width="32" height="32"></canvas><p id="dtext" style="margin:0 0 var(--u8)"></p><div id="dlist" class="olist"></div></div></div>
+<div id="shop" class="scrn" role="dialog" aria-modal="true" aria-label="Shop">
+  <h2 id="shoptit" class="goldh">SHOP</h2>
+  <p id="shopcoins"></p>
+  <div id="shopbar">
+    <button type="button" id="shopbuytab" class="popt on">SHOP</button>
+    <button type="button" id="shopskintab" class="popt">CAR SKINS</button>
+    <button type="button" id="shopback" class="popt">BACK</button>
+  </div>
+  <div id="shoplist"></div>
+  <p id="shopstat" aria-live="polite"></p>
+</div>
 <div id="acct" class="scrn" role="dialog" aria-modal="true" aria-label="Account">
   <h2 id="accttit" class="goldh">CREATE ACCOUNT</h2>
   <div id="acctcreate" class="mppane on">
@@ -684,6 +723,7 @@
 <script src="js/fbconfig.js"></script>
 <script src="js/multi.js"></script>
 <script src="js/account.js"></script>
+<script src="js/skins.js"></script>
 <script>
 'use strict';
 // Core gameplay: car physics, race rules, AI opponents, camera, event handling and the main loop.
