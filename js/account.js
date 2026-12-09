@@ -29,6 +29,73 @@ function acctNormTok(t){
 }
 function acctIsAdmin(){ return !!(acct.user&&acct.user.name&&acct.user.name.toLowerCase()==='dyloonatic'); }
 function acctAdminPaint(){ const box=$('acctadmin'); if(box) box.classList.toggle('on', acctIsAdmin()); }
+function acctEsc(s){ return String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+let acctBeat=0, acctOnlineTimer=0;
+async function acctBeatOnce(){
+  if(!acct.user||!acct.user.uid||typeof MP_FB_URL!=='string') return;
+  try{
+    const token=await acctToken();
+    await fetch(MP_FB_URL+'/presence/'+encodeURIComponent(acct.user.uid)+'.json?auth='+encodeURIComponent(token),{
+      method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({'.sv':'timestamp'})
+    });
+  }catch(e){}
+}
+function acctPresenceStart(){
+  if(!acct.user||!acct.user.uid) return;
+  if(!acctBeat) acctBeat=setInterval(acctBeatOnce, 20000);
+  acctBeatOnce();
+}
+function acctPresenceDrop(){
+  const uid=acct.user&&acct.user.uid, token=acct.user&&acct.user.idToken;
+  if(!uid||!token||typeof MP_FB_URL!=='string') return;
+  try{ fetch(MP_FB_URL+'/presence/'+encodeURIComponent(uid)+'.json?auth='+encodeURIComponent(token),{method:'DELETE',keepalive:true}).catch(()=>{}); }catch(e){}
+}
+function acctPresenceStop(){
+  clearInterval(acctBeat); acctBeat=0;
+  clearTimeout(acctOnlineTimer); acctOnlineTimer=0;
+  acctPresenceDrop();
+}
+async function acctOnlineRefresh(){
+  const list=$('acctonlinelist');
+  if(!list||!acctIsAdmin()||typeof MP_FB_URL!=='string') return;
+  try{
+    const token=await acctToken();
+    const auth='?auth='+encodeURIComponent(token);
+    const r=await fetch(MP_FB_URL+'/presence.json'+auth);
+    if(r.status===401||r.status===403){ list.innerHTML='<p class="mpnote">Could not read who is online.</p>'; return; }
+    if(!r.ok) throw new Error('net');
+    const data=await r.json();
+    const now=Date.now(), ids=[];
+    if(data&&typeof data==='object'){
+      for(const uid in data){
+        const at=+data[uid];
+        const age=now-at;
+        if(at&&age<55000&&age>-120000) ids.push(uid);
+      }
+    }
+    if(!ids.length){ list.innerHTML='<p class="mpnote">Nobody is online.</p>'; return; }
+    const rows=await Promise.all(ids.map(async uid=>{
+      const nr=await fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'/name.json'+auth);
+      const cr=await fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'/coins.json'+auth);
+      const name=nr.ok?await nr.json():'';
+      const coins=cr.ok?await cr.json():null;
+      return {name:(typeof name==='string'&&name)?name:'Player', coins:(typeof coins==='number'&&isFinite(coins))?coins|0:0};
+    }));
+    rows.sort((a,b)=>a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+    list.innerHTML=rows.map(p=>'<p class="accton"><b>'+acctEsc(p.name)+'</b><span>'+p.coins+'</span></p>').join('');
+  }catch(e){ list.innerHTML='<p class="mpnote">Could not reach the account service.</p>'; }
+}
+function acctOnlineWatch(on){
+  clearTimeout(acctOnlineTimer); acctOnlineTimer=0;
+  if(!on||!acctIsAdmin()) return;
+  const tick=async()=>{
+    const home=$('accthome');
+    if(!$('acct')||!$('acct').classList.contains('show')||!home||!home.classList.contains('on')||!acctIsAdmin()) return;
+    await acctOnlineRefresh();
+    acctOnlineTimer=setTimeout(tick, 15000);
+  };
+  tick();
+}
 function acctPaint(){
   const b=$('macct'); if(!b) return;
   const nameEl=$('macctname'), coinEl=$('macctcoins');
@@ -50,10 +117,12 @@ function acctShow(view){
   if(view==='home'&&acct.user) $('acctwho').textContent='Signed in as '+acct.user.name+'  ·  '+(SAVE.coins|0)+' COINS';
   if(view==='create') acctSay('acctcreatestat','');
   if(view==='sign') acctSay('acctsignstat','');
-  if(view==='home') acctSay('acctadminstat','');
+  if(view==='home'){ acctSay('acctadminstat',''); acctOnlineWatch(true); }
+  else acctOnlineWatch(false);
   acctAdminPaint();
 }
 function acctClose(){
+  acctOnlineWatch(false);
   const el=$('acct'); if(el) el.classList.remove('show');
   for(const id of ['acctnewpass','acctnewpass2','acctsignpass']){ const n=$(id); if(n) n.value=''; }
 }
@@ -123,6 +192,7 @@ function acctTakeCoins(serverCoins){
   if(!has) acctNoteCoins();
 }
 function acctForget(){
+  acctPresenceStop();
   const guest=acct.user?acct.user.guestCoins:null;
   const gSkin=acct.user&&acct.user.guestSkins!=null?{skin:acct.user.guestSkin,skins:acct.user.guestSkins}:null;
   clearTimeout(acctCoinTimer);
@@ -227,6 +297,7 @@ async function acctGiveCoins(){
       acct.user.coins=next;
       acctPersist();
       try{ acctShowCoins(); }catch(e){}
+      try{ acctOnlineRefresh(); }catch(e){}
     }
     let shown=name;
     try{
@@ -252,7 +323,7 @@ async function acctCreate(){
     acct.user=Object.assign({name:name},tok);
     try{ await acctClaim(tok.uid,lower,name); }
     catch(e){ await acctDeleteAuth(); acctForget(); acctSay('acctcreatestat','Could not save that username. Try again.'); return; }
-    acctTakeCoins(null); acctApplySkins(null); acctClose(); acctShow('home');
+    acctTakeCoins(null); acctApplySkins(null); acctPresenceStart(); acctClose(); acctShow('home');
   }catch(e){ acctSay('acctcreatestat',acctMapErr(e&&e.message)); }
   finally{ acctHold(false); }
 }
@@ -273,7 +344,7 @@ async function acctSignIn(){
     else if(data!==undefined){ try{ await acctClaim(tok.uid,lower,name); }catch(e){} }
     if(data!==undefined){ acctTakeCoins(data&&typeof data.coins==='number'?data.coins:null); acctApplySkins(data); }
     else { acctPersist(); acctPaint(); }
-    acctClose(); acctShow('home');
+    acctPresenceStart(); acctClose(); acctShow('home');
   }catch(e){ acctSay('acctsignstat',acctMapErr(e&&e.message)); }
   finally{ acctHold(false); }
 }
@@ -301,6 +372,7 @@ async function acctRestore(){
     }
   }
   acctPaint();
+  if(acct.user) acctPresenceStart();
 }
 
 try{
@@ -313,6 +385,7 @@ try{
   $('acctout').addEventListener('click',()=>{ acctForget(); acctClose(); });
   $('accthomeback').addEventListener('click',acctClose);
   $('acctadmingo').addEventListener('click',acctGiveCoins);
+  addEventListener('pagehide',e=>{ if(!e.persisted) acctPresenceDrop(); });
   addEventListener('keydown',e=>{
     if(!$('acct').classList.contains('show')) return;
     const typing=e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA');

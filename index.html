@@ -455,6 +455,11 @@
   #acct button.popt{appearance:none;-webkit-appearance:none;width:100%;min-height:48px;box-sizing:border-box}
   #acctadmin{display:none;flex-direction:column;gap:calc(var(--u)*12)}
   #acctadmin.on{display:flex}
+  #acctonline{display:flex;flex-direction:column;gap:var(--u4)}
+  #acctonline>p{margin:0;font-size:calc(var(--u)*12);font-weight:700;letter-spacing:var(--u);color:var(--dim)}
+  #acctonlinelist{display:flex;flex-direction:column;gap:var(--u4);max-height:calc(var(--u)*220);overflow:auto}
+  .accton{display:flex;justify-content:space-between;align-items:center;gap:var(--u8);margin:0;padding:var(--u6) var(--u8);background:#0c1330;border:var(--u2) solid #3a4a7c;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*14);letter-spacing:var(--u);color:var(--gold)}
+  .accton span{color:#fff;letter-spacing:0;font-family:var(--body);font-weight:700;font-size:calc(var(--u)*14)}
   #accttosign{font-size:calc(var(--u)*15);letter-spacing:var(--u);line-height:1.25;white-space:normal;text-align:center}
   #mp{z-index:35;overflow-y:auto;justify-content:flex-start;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + var(--u12)) calc(env(safe-area-inset-right) + var(--u12)) calc(env(safe-area-inset-bottom) + var(--u12)) calc(env(safe-area-inset-left) + var(--u12));touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #mp>.goldh,#mp>.mppane{flex:none}
@@ -710,6 +715,10 @@
   <div id="accthome" class="mppane">
     <p class="mpmeta" id="acctwho"></p>
     <div id="acctadmin">
+      <div id="acctonline">
+        <p>ONLINE</p>
+        <div id="acctonlinelist"></div>
+      </div>
       <label class="mpfield"><span>GIVE COINS TO</span><input id="acctadmingive" class="mpin" maxlength="16" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next"></label>
       <label class="mpfield"><span>HOW MANY</span><input id="acctadmincoins" class="mpin" inputmode="numeric" maxlength="7" autocomplete="off" enterkeyhint="done"></label>
       <button type="button" class="popt" id="acctadmingo">GIVE COINS</button>
