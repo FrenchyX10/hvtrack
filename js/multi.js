@@ -43,7 +43,7 @@ function mpCarMesh(kind, slot, skin){
   return carGLs[(slot|0)%carGLs.length];
 }
 function mpLocalMesh(){
-  if(mpRacing()&&mpIsF80(mp.name)&&typeof f80GL!=='undefined') return f80GL;
+  if(mpIsF80(mp.name)&&typeof f80GL!=='undefined') return f80GL;
   try{ if(typeof skinMesh==='function'){ const g=skinMesh(typeof skinEquipped==='function'?skinEquipped():''); if(g) return g; } }catch(e){}
   return mpRacing()?carGLs[(mp.slot||0)%carGLs.length]:carGLs[0];
 }
@@ -570,7 +570,7 @@ function mpState(){
     ux:+car.ux.toFixed(2),uy:+car.uy.toFixed(2),uz:+car.uz.toFixed(2),
     st:+car.steer.toFixed(2),sp:+(car.spin||0).toFixed(2),n:car.nitroOn?1:0,w:car.wreckT>0?1:0,
     p:+prog.toFixed(4),lap:race.lap|0,fin:race.state==='finished'?1:0,ft:+(race.finishT||0).toFixed(3),
-    k:mpIsF80(mp.name)?1:0,sk:(typeof skinEquipped==='function')?skinEquipped():''};
+    k:mpIsF80(mp.name)?1:0,sk:(mpIsF80(mp.name)||typeof skinEquipped!=='function')?'':skinEquipped()};
 }
 function mpSend(){
   if(!mpRacing()) return;
