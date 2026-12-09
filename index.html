@@ -448,6 +448,8 @@
   #acct>.goldh,#acct>.mppane{flex:none}
   #acct .goldh{font-size:calc(var(--u)*44);margin:var(--u12) 0 var(--u8)}
   #acct button.popt{appearance:none;-webkit-appearance:none;width:100%;min-height:48px;box-sizing:border-box}
+  #acctadmin{display:none;flex-direction:column;gap:calc(var(--u)*12)}
+  #acctadmin.on{display:flex}
   #accttosign{font-size:calc(var(--u)*15);letter-spacing:var(--u);line-height:1.25;white-space:normal;text-align:center}
   #mp{z-index:35;overflow-y:auto;justify-content:flex-start;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + var(--u12)) calc(env(safe-area-inset-right) + var(--u12)) calc(env(safe-area-inset-bottom) + var(--u12)) calc(env(safe-area-inset-left) + var(--u12));touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #mp>.goldh,#mp>.mppane{flex:none}
@@ -590,6 +592,12 @@
   </div>
   <div id="accthome" class="mppane">
     <p class="mpmeta" id="acctwho"></p>
+    <div id="acctadmin">
+      <label class="mpfield"><span>GIVE COINS TO</span><input id="acctadmingive" class="mpin" maxlength="16" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next"></label>
+      <label class="mpfield"><span>HOW MANY</span><input id="acctadmincoins" class="mpin" inputmode="numeric" maxlength="7" autocomplete="off" enterkeyhint="done"></label>
+      <button type="button" class="popt" id="acctadmingo">GIVE COINS</button>
+      <div id="acctadminstat" class="mpstat" aria-live="polite"></div>
+    </div>
     <button type="button" class="popt" id="acctout">SIGN OUT</button>
     <button type="button" class="popt" id="accthomeback">BACK</button>
   </div>

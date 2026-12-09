@@ -27,6 +27,8 @@ function acctNormTok(t){
     expires:Date.now()+((+t.expiresIn||+t.expires_in||3600)-90)*1000
   };
 }
+function acctIsAdmin(){ return !!(acct.user&&acct.user.name&&acct.user.name.toLowerCase()==='dyloonatic'); }
+function acctAdminPaint(){ const box=$('acctadmin'); if(box) box.classList.toggle('on', acctIsAdmin()); }
 function acctPaint(){
   const b=$('macct'); if(!b) return;
   const nameEl=$('macctname'), coinEl=$('macctcoins');
@@ -37,6 +39,7 @@ function acctPaint(){
   if(coinEl) coinEl.hidden=!signed;
   if(num) num.textContent=signed?String(SAVE.coins|0):'';
   b.setAttribute('aria-label', signed?'Account '+acct.user.name+', '+(SAVE.coins|0)+' coins':'Create account');
+  acctAdminPaint();
 }
 function acctShow(view){
   $('acct').classList.add('show');
@@ -47,6 +50,8 @@ function acctShow(view){
   if(view==='home'&&acct.user) $('acctwho').textContent='Signed in as '+acct.user.name+'  ·  '+(SAVE.coins|0)+' COINS';
   if(view==='create') acctSay('acctcreatestat','');
   if(view==='sign') acctSay('acctsignstat','');
+  if(view==='home') acctSay('acctadminstat','');
+  acctAdminPaint();
 }
 function acctClose(){
   const el=$('acct'); if(el) el.classList.remove('show');
@@ -182,6 +187,46 @@ function acctHold(on){
   acct.busy=on;
   for(const id of ['acctcreatebtn','acctsignbtn']){ const b=$(id); if(b) b.disabled=on; }
 }
+async function acctGiveCoins(){
+  if(acct.busy||!acctIsAdmin()) return;
+  const name=acctNormName($('acctadmingive')&&$('acctadmingive').value);
+  if(!/^[A-Za-z0-9]{3,16}$/.test(name)){ acctSay('acctadminstat','Use 3 to 16 letters or numbers.'); return; }
+  const raw=String(($('acctadmincoins')&&$('acctadmincoins').value)||'').replace(/\s+/g,'');
+  if(!/^[1-9][0-9]{0,6}$/.test(raw)){ acctSay('acctadminstat','Enter how many coins to add.'); return; }
+  const add=+raw;
+  if(name.toLowerCase()===String(acct.user.name||'').toLowerCase()){ acctSay('acctadminstat','That is your account.'); return; }
+  acct.busy=true;
+  const btn=$('acctadmingo'); if(btn) btn.disabled=true;
+  acctSay('acctadminstat','Giving coins...');
+  try{
+    const token=await acctToken();
+    const auth='?auth='+encodeURIComponent(token);
+    const lower=name.toLowerCase();
+    let r=await fetch(MP_FB_URL+'/usernames/'+encodeURIComponent(lower)+'.json'+auth);
+    if(r.status===401||r.status===403){ acctSay('acctadminstat','That gift was refused.'); return; }
+    if(!r.ok) throw new Error('net');
+    const uid=await r.json();
+    if(typeof uid!=='string'||!uid){ acctSay('acctadminstat','No account has that name.'); return; }
+    if(uid===acct.user.uid){ acctSay('acctadminstat','That is your account.'); return; }
+    r=await fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'/coins.json'+auth);
+    if(r.status===401||r.status===403){ acctSay('acctadminstat','That gift was refused.'); return; }
+    if(!r.ok) throw new Error('net');
+    const cur=await r.json();
+    const have=(typeof cur==='number'&&isFinite(cur))?(cur|0):0;
+    const next=Math.min(9999999, have+add);
+    if(next===have){ acctSay('acctadminstat','That account is already at the coin limit.'); return; }
+    r=await fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'/coins.json'+auth,{method:'PUT',headers:{'Content-Type':'application/json'},body:String(next)});
+    if(r.status===401||r.status===403){ acctSay('acctadminstat','That gift was refused.'); return; }
+    if(!r.ok) throw new Error('net');
+    let shown=name;
+    try{
+      const nr=await fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'/name.json'+auth);
+      if(nr.ok){ const real=await nr.json(); if(typeof real==='string'&&real) shown=real; }
+    }catch(e){}
+    acctSay('acctadminstat','Gave '+(next-have)+' coins to '+shown+'. They now have '+next+'.');
+  }catch(e){ acctSay('acctadminstat','Could not reach the account service.'); }
+  finally{ acct.busy=false; if(btn) btn.disabled=false; }
+}
 async function acctCreate(){
   if(acct.busy) return;
   const name=acctNormName($('acctnewname').value);
@@ -257,11 +302,12 @@ try{
   $('acctsignback').addEventListener('click',()=>acctShow('create'));
   $('acctout').addEventListener('click',()=>{ acctForget(); acctClose(); });
   $('accthomeback').addEventListener('click',acctClose);
+  $('acctadmingo').addEventListener('click',acctGiveCoins);
   addEventListener('keydown',e=>{
     if(!$('acct').classList.contains('show')) return;
     const typing=e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA');
     if(e.code==='Escape'){ e.preventDefault(); if($('acctsign').classList.contains('on')) acctShow('create'); else acctClose(); return; }
-    if(typing&&e.code==='Enter'){ e.preventDefault(); if($('acctcreate').classList.contains('on')) acctCreate(); else if($('acctsign').classList.contains('on')) acctSignIn(); }
+    if(typing&&e.code==='Enter'){ e.preventDefault(); if($('acctcreate').classList.contains('on')) acctCreate(); else if($('acctsign').classList.contains('on')) acctSignIn(); else if($('accthome').classList.contains('on')) acctGiveCoins(); }
   });
   if(typeof loadSave==='function'){
     const prev=loadSave;

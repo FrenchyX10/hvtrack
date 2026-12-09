@@ -23,6 +23,7 @@
     },
     "usernames": {
       "$name": {
+        ".read": "auth != null && auth.uid == 'ipOZ7bq6m0OqN3ZcToiPYQcu0lW2'",
         ".write": "(auth != null && !data.exists() && newData.isString() && newData.val() == auth.uid && $name.matches(/^[a-z0-9]{3,16}$/)) || (auth != null && data.val() == auth.uid && !newData.exists())"
       }
     },
@@ -31,9 +32,12 @@
         ".read": "auth != null && auth.uid == $uid",
         ".write": "auth != null && auth.uid == $uid",
         "name": {
+          ".read": "auth != null && (auth.uid == $uid || auth.uid == 'ipOZ7bq6m0OqN3ZcToiPYQcu0lW2')",
           ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{3,16}$/)"
         },
         "coins": {
+          ".read": "auth != null && (auth.uid == $uid || auth.uid == 'ipOZ7bq6m0OqN3ZcToiPYQcu0lW2')",
+          ".write": "auth != null && (auth.uid == $uid || auth.uid == 'ipOZ7bq6m0OqN3ZcToiPYQcu0lW2')",
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999"
         }
       }
