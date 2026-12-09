@@ -1,15 +1,26 @@
-// Casino. One wager for every game. A coinflip guess wins 49% of the time. The pays sit under a double each step.
+// Casino. One wager for every game. Each game pays a little under the fair odds.
 const CAS_WAGERS=[10,25,50,100,250,500,1000];
 const CAS_PAY=[1.9,3.5,6.85,13,24,47,89];
 const CAS_WIN=0.49;
 const CAS_CAP=9999999;
-const cas={wager:10,phase:'idle',step:0,pot:0,guess:'',face:'',gen:0,timer:0};
+const CAS_DICE_SIDE=2.3, CAS_DICE_SEVEN=5.5, CAS_CARD=1.9;
+const CAS_RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const CAS_SYMS=['CHERRY','LEMON','BELL','STAR','SEVEN'];
+const cas={wager:10,game:'menu',phase:'idle',step:0,pot:0,guess:'',face:'',gen:0,timer:0,pending:0,spinMsg:'',dice:null,you:0,deal:0,reels:null};
 
 function casPayout(wager,step){
   return Math.floor(wager*CAS_PAY[step-1]+1e-6);
 }
+function casMul(wager,mult){ return Math.floor(wager*mult+1e-6); }
+function casStatId(){
+  return cas.game==='dice'?'casdicestat':cas.game==='cards'?'cascardstat':cas.game==='slots'?'casslotstat':cas.game==='menu'?'casmenustat':'casstat';
+}
 function casSay(t){
-  const el=$('casstat');
+  const el=$(casStatId());
+  if(el) el.textContent=t||'';
+}
+function casNoteMenu(t){
+  const el=$('casmenustat');
   if(el) el.textContent=t||'';
 }
 function casCoins(){ return (typeof SAVE==='undefined'?0:SAVE.coins)|0; }
@@ -19,8 +30,9 @@ function casCredit(n){
   return pay;
 }
 function casResetPlay(){
-  cas.phase='idle'; cas.step=0; cas.pot=0; cas.guess='';
+  cas.phase='idle'; cas.step=0; cas.pot=0; cas.guess=''; cas.pending=0; cas.spinMsg='';
 }
+function casMark(text, show){ return cas.phase==='spin'?'?':(show?text:'-'); }
 function casPaint(){
   const coins=$('cascoins');
   if(coins) coins.innerHTML='<i class="shopcoin" aria-hidden="true"></i>'+casCoins();
@@ -31,6 +43,9 @@ function casPaint(){
     b.setAttribute('aria-pressed', on?'true':'false');
     b.disabled=busy;
   });
+  const panels={menu:'casmenu',flip:'casflip',dice:'casdice',cards:'cascards',slots:'casslots'};
+  for(const k in panels){ const el=$(panels[k]); if(el) el.hidden=k!==cas.game; }
+  document.querySelectorAll('#casmenu .casgame').forEach(b=>{ b.disabled=busy; });
   const coin=$('cascoin');
   if(coin){
     coin.textContent=cas.phase==='flip'?'':(cas.face==='t'?'T':'H');
@@ -47,6 +62,22 @@ function casPaint(){
     const cash=$('cascash');
     if(cash) cash.textContent='CASH OUT '+cas.pot;
   }
+  const da=$('casdiea'), db=$('casdieb');
+  if(da&&db){
+    da.textContent=casMark(cas.dice?String(cas.dice[0]):'-', !!cas.dice);
+    db.textContent=casMark(cas.dice?String(cas.dice[1]):'-', !!cas.dice);
+  }
+  const you=$('cascardsyou'), deal=$('cascardsdeal');
+  if(you&&deal){
+    you.textContent=casMark(cas.you?CAS_RANKS[cas.you-1]:'-', !!cas.you);
+    deal.textContent=casMark(cas.deal?CAS_RANKS[cas.deal-1]:'-', !!cas.deal);
+  }
+  for(let i=0;i<3;i++){
+    const el=$('cassym'+i);
+    if(!el) continue;
+    el.textContent=casMark(cas.reels?CAS_SYMS[cas.reels[i]]:'-', !!cas.reels);
+  }
+  document.querySelectorAll('#casdice .casacts button,#cascards .casacts button,#casslots .casacts button').forEach(b=>{ b.disabled=busy; });
 }
 function casAnimate(){
   const gen=++cas.gen;
@@ -79,7 +110,7 @@ function casFinishFlip(){
   casPaint();
 }
 function casGuess(side){
-  if(cas.phase==='flip') return;
+  if(cas.game!=='flip'||cas.phase==='flip') return;
   if(cas.phase==='choose'&&cas.step>=CAS_PAY.length) return;
   if(cas.phase!=='choose'){
     if(casCoins()<cas.wager){ casSay('Not enough coins.'); casPaint(); return; }
@@ -99,24 +130,111 @@ function casCash(){
   casSay(paid<want?('Coin limit. Paid '+paid+'.'):('Cashed out '+paid+'.'));
   casPaint();
 }
-function casinoClose(){
+function casTake(){
+  if(cas.phase!=='idle') return false;
+  if(casCoins()<cas.wager){ casSay('Not enough coins.'); casPaint(); return false; }
+  if(typeof bankCoins==='function') bankCoins(-cas.wager);
+  return true;
+}
+function casStartSpin(pay, msg){
+  cas.phase='spin';
+  cas.pending=pay;
+  cas.spinMsg=msg;
+  casPaint();
+  const gen=++cas.gen;
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  clearTimeout(cas.timer);
+  cas.timer=setTimeout(()=>{ if(gen===cas.gen) casFinishSpin(); }, reduce?40:720);
+}
+function casFinishSpin(){
+  if(cas.phase!=='spin') return;
+  const want=cas.pending|0, msg=cas.spinMsg||'';
+  cas.pending=0; cas.spinMsg=''; cas.phase='idle';
+  const paid=want?casCredit(want):0;
+  casSay(want&&paid<want?('Coin limit. Paid '+paid+'.'):msg);
+  casPaint();
+}
+function casDice(pick){
+  if(cas.game!=='dice'||!casTake()) return;
+  const a=1+Math.floor(Math.random()*6), b=1+Math.floor(Math.random()*6), sum=a+b;
+  const hit=pick==='seven'?sum===7:pick==='under'?sum<7:sum>7;
+  const pay=hit?casMul(cas.wager, pick==='seven'?CAS_DICE_SEVEN:CAS_DICE_SIDE):0;
+  cas.dice=[a,b];
+  casStartSpin(pay, hit?(sum+'. Paid '+pay+'.'):(sum+'. You lost '+cas.wager+'.'));
+}
+function casCards(){
+  if(cas.game!=='cards'||!casTake()) return;
+  const you=1+Math.floor(Math.random()*13), deal=1+Math.floor(Math.random()*13);
+  let pay=0, msg='You '+CAS_RANKS[you-1]+', dealer '+CAS_RANKS[deal-1]+'. ';
+  if(you>deal){ pay=casMul(cas.wager, CAS_CARD); msg+='Paid '+pay+'.'; }
+  else if(you===deal){ pay=cas.wager; msg+='Tie. Returned '+pay+'.'; }
+  else msg+='You lost '+cas.wager+'.';
+  cas.you=you; cas.deal=deal;
+  casStartSpin(pay, msg);
+}
+function casSlots(){
+  if(cas.game!=='slots'||!casTake()) return;
+  const r=[0,1,2].map(()=>Math.floor(Math.random()*5));
+  const same=r[0]===r[1]&&r[1]===r[2];
+  const pair=!same&&(r[0]===r[1]||r[0]===r[2]||r[1]===r[2]);
+  const mult=same?(r[0]===4?20:8):pair?1.2:0;
+  const pay=mult?casMul(cas.wager, mult):0;
+  const names=r.map(i=>CAS_SYMS[i]).join(' ');
+  cas.reels=r;
+  casStartSpin(pay, names+(pay?'. Paid '+pay+'.':'. You lost '+cas.wager+'.'));
+}
+function casSettle(){
   clearTimeout(cas.timer);
   cas.gen++;
+  if(cas.phase==='spin'){
+    const want=cas.pending|0, msg=cas.spinMsg||'';
+    cas.pending=0; cas.spinMsg=''; cas.phase='idle';
+    const paid=want?casCredit(want):0;
+    casNoteMenu(want&&paid<want?('Coin limit. Paid '+paid+'.'):msg);
+    return;
+  }
   if(cas.phase==='flip'){
+    const lost=cas.wager;
     if(cas.face===cas.guess){
       cas.step++;
       cas.pot=casPayout(cas.wager, cas.step);
       cas.phase='choose';
-    } else casResetPlay();
+    } else { casResetPlay(); casNoteMenu('You lost '+lost+'.'); }
   }
   if(cas.phase==='choose'&&cas.pot>0){
-    casCredit(cas.pot);
+    const want=cas.pot, paid=casCredit(want);
     casResetPlay();
+    casNoteMenu(paid<want?('Coin limit. Paid '+paid+'.'):('Cashed out '+paid+'.'));
   }
+}
+function casinoClose(){
+  casSettle();
+  cas.game='menu';
+  casNoteMenu('');
   const el=$('casino');
   if(el) el.classList.remove('show');
   const coin=$('cascoin');
   if(coin) coin.classList.remove('flip');
+}
+function casBack(){
+  if(cas.game!=='menu'){
+    if(cas.phase==='idle') casNoteMenu('');
+    casSettle();
+    cas.game='menu';
+    casPaint();
+    return;
+  }
+  casinoClose();
+}
+function casOpenGame(name){
+  if(cas.phase!=='idle'||!{flip:1,dice:1,cards:1,slots:1}[name]) return;
+  cas.game=name;
+  casNoteMenu('');
+  if(name==='flip') casSay('Pick heads or tails.');
+  else if(name==='dice') casSay('Under, over, or seven.');
+  else if(name==='cards') casSay('Deal a card against the dealer.');
+  else casSay('Spin the reels.');
+  casPaint();
 }
 function casinoOpen(){
   try{ if(typeof shopClose==='function') shopClose(); }catch(e){}
@@ -142,10 +260,19 @@ try{
   casBuild();
   const open=$('mcasino');
   if(open) open.addEventListener('click', e=>{ e.stopPropagation(); casinoOpen(); });
+  $('casmenu').addEventListener('click', e=>{
+    const b=e.target.closest('[data-game]');
+    if(b) casOpenGame(b.dataset.game);
+  });
   $('casheads').addEventListener('click', ()=>casGuess('h'));
   $('castails').addEventListener('click', ()=>casGuess('t'));
   $('cascash').addEventListener('click', casCash);
-  $('casback').addEventListener('click', casinoClose);
+  $('casunder').addEventListener('click', ()=>casDice('under'));
+  $('casseven').addEventListener('click', ()=>casDice('seven'));
+  $('casover').addEventListener('click', ()=>casDice('over'));
+  $('casdeal').addEventListener('click', casCards);
+  $('casspin').addEventListener('click', casSlots);
+  $('casback').addEventListener('click', casBack);
   $('caschips').addEventListener('click', e=>{
     const b=e.target.closest('.caschip');
     if(!b||b.disabled||cas.phase!=='idle') return;
@@ -157,7 +284,7 @@ try{
   addEventListener('keydown', e=>{
     const el=$('casino');
     if(!el||!el.classList.contains('show')) return;
-    if(e.code==='Escape'){ e.preventDefault(); e.stopPropagation(); casinoClose(); }
+    if(e.code==='Escape'){ e.preventDefault(); e.stopPropagation(); casBack(); }
   }, true);
   casPaint();
 }catch(e){}

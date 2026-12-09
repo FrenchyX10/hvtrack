@@ -355,7 +355,8 @@ function listNav(name,nav,rep){
 }
 function uiNav(nav,rep,code){
   if($('casino')&&$('casino').classList.contains('show')){
-    if(!rep&&nav==='cancel'&&typeof casinoClose==='function') casinoClose();
+    if(!rep&&nav==='cancel'&&typeof casBack==='function') casBack();
+    else if(!rep&&nav==='cancel'&&typeof casinoClose==='function') casinoClose();
     return;
   }
   if($('shop')&&$('shop').classList.contains('show')){

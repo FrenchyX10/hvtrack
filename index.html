@@ -526,7 +526,7 @@
   #casino{z-index:36;overflow-y:auto;align-items:stretch;justify-content:flex-start;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + var(--u12)) calc(env(safe-area-inset-right) + var(--u12)) calc(env(safe-area-inset-bottom) + var(--u12)) calc(env(safe-area-inset-left) + var(--u12));touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #casino>.goldh{font-size:calc(var(--u)*44);margin:var(--u8) 0 var(--u4)}
   #cascoins{margin:0 auto var(--u8);text-align:center;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*20);letter-spacing:var(--u);color:var(--gold)}
-  #casino>.goldh,#cascoins,#caswager,#casflip,#casback{width:min(100%,calc(var(--u)*560));max-width:100%;margin-left:auto;margin-right:auto;box-sizing:border-box}
+  #casino>.goldh,#cascoins,#caswager,#casmenu,#casflip,#casdice,#cascards,#casslots,#casback{width:min(100%,calc(var(--u)*560));max-width:100%;margin-left:auto;margin-right:auto;box-sizing:border-box}
   .caslab{margin:var(--u8) 0 var(--u6);text-align:center;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*16);letter-spacing:var(--u);color:var(--gold)}
   #caschips{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--u8);margin:0 auto var(--u6)}
   .caschip{appearance:none;-webkit-appearance:none;width:calc(var(--u)*52);height:calc(var(--u)*52);padding:0;border-radius:50%;border:calc(var(--u)*3) dashed rgba(255,255,255,.92);box-shadow:inset 0 0 0 calc(var(--u)*4) rgba(0,0,0,.28),0 0 0 calc(var(--u)*2) #140c04;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*12);letter-spacing:0;line-height:1;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -544,13 +544,28 @@
   #cascoin.flip{animation:casflip .72s linear}
   @keyframes casflip{0%{transform:scaleX(1)}12%{transform:scaleX(.08)}25%{transform:scaleX(1)}37%{transform:scaleX(.08)}50%{transform:scaleX(1)}62%{transform:scaleX(.08)}75%{transform:scaleX(1)}87%{transform:scaleX(.08)}100%{transform:scaleX(1)}}
   @media (prefers-reduced-motion:reduce){#cascoin.flip{animation:none}}
-  #casstat{min-height:calc(var(--u)*36);margin:var(--u6) 0;text-align:center;color:#ffd400;font-size:calc(var(--u)*14);font-weight:700;line-height:1.3}
-  #casguess,#caschoose{display:flex;gap:var(--u8)}
+  .casstat{min-height:calc(var(--u)*36);margin:var(--u6) 0;text-align:center;color:#ffd400;font-size:calc(var(--u)*14);font-weight:700;line-height:1.3}
+  #casmenustat:empty{display:none;min-height:0;margin:0}
+  #casmenu,#casflip,#casdice,#cascards,#casslots{display:block}
+  #casmenu[hidden],#casflip[hidden],#casdice[hidden],#cascards[hidden],#casslots[hidden]{display:none}
+  #casmenu{display:flex;flex-direction:column;gap:var(--u8)}
+  #casmenu[hidden]{display:none}
+  .casgame{flex-direction:column;gap:var(--u2);width:100%;min-height:0;padding:var(--u4) var(--u10);font-size:calc(var(--u)*18)}
+  .casgame b{font-weight:400}
+  .casgame span{font-family:var(--body);font-weight:700;font-size:calc(var(--u)*12);letter-spacing:0;color:var(--dim)}
+  .casacts{display:flex;gap:var(--u8)}
   #casguess[hidden],#caschoose[hidden]{display:none}
-  #casflip .popt{flex:1;min-width:0;min-height:48px;box-sizing:border-box;font-size:calc(var(--u)*16);letter-spacing:var(--u);padding:var(--u6) var(--u6)}
-  #casflip .popt:disabled{color:#6a7696;border-color:#3a4a7c;cursor:default}
+  .casacts .popt{flex:1;min-width:0;min-height:48px;box-sizing:border-box;font-size:calc(var(--u)*15);letter-spacing:var(--u);padding:var(--u6) var(--u4)}
+  .casacts .popt:disabled{color:#6a7696;border-color:#3a4a7c;cursor:default}
+  .casrow{display:flex;justify-content:center;align-items:center;gap:var(--u10);margin:var(--u4) auto}
+  .caswho{display:flex;flex-direction:column;align-items:center;gap:var(--u4)}
+  .caswho span{font-family:var(--display);font-weight:400;font-size:calc(var(--u)*12);letter-spacing:var(--u);color:var(--dim)}
+  .casdie,.cascard,.cassym{display:flex;align-items:center;justify-content:center;box-sizing:border-box;font-family:var(--display);font-weight:400}
+  .casdie{width:calc(var(--u)*64);height:calc(var(--u)*64);background:#f4f0e6;color:#1a1208;border:var(--u2) solid #fff;border-radius:var(--u6);font-size:calc(var(--u)*32)}
+  .cascard{width:calc(var(--u)*78);height:calc(var(--u)*104);background:#f7f3ea;color:#1a1208;border:var(--u2) solid #c8b48a;border-radius:var(--u6);font-size:calc(var(--u)*32);box-shadow:inset 0 0 0 calc(var(--u)*3) #eadfc8}
+  .cassym{width:calc(var(--u)*108);min-height:calc(var(--u)*72);background:#0c1330;color:var(--gold);border:var(--u2) solid var(--gold);font-size:calc(var(--u)*13);letter-spacing:0;text-align:center;padding:var(--u4) var(--u2)}
   .casnote{margin:var(--u8) 0 0;text-align:center;color:var(--dim);font-size:calc(var(--u)*12);font-weight:700;line-height:1.35}
-  #casback{min-height:48px;margin-top:var(--u10)}
+  #casback{position:sticky;bottom:0;z-index:2;min-height:48px;margin-top:var(--u8)}
 </style>
 </head>
 <body>
@@ -615,18 +630,61 @@
     <p class="caslab">WAGER</p>
     <div id="caschips"></div>
   </div>
-  <div id="casflip">
+  <div id="casmenu">
+    <button type="button" class="popt casgame" data-game="flip"><b>COINFLIP</b><span>Streak a coin for a bigger pay</span></button>
+    <button type="button" class="popt casgame" data-game="dice"><b>DICE</b><span>Under 7, over 7, or 7</span></button>
+    <button type="button" class="popt casgame" data-game="cards"><b>CARDS</b><span>Higher card than the dealer</span></button>
+    <button type="button" class="popt casgame" data-game="slots"><b>SLOTS</b><span>Match the reels</span></button>
+    <p class="casnote">The wager is used for every game.</p>
+  </div>
+  <p id="casmenustat" class="casstat" aria-live="polite"></p>
+  <div id="casflip" hidden>
     <p class="caslab">COINFLIP</p>
     <div id="cascoin" aria-hidden="true">H</div>
-    <p id="casstat" aria-live="polite">Pick heads or tails.</p>
-    <div id="casguess">
+    <p id="casstat" class="casstat" aria-live="polite">Pick heads or tails.</p>
+    <div id="casguess" class="casacts">
       <button type="button" id="casheads" class="popt">HEADS</button>
       <button type="button" id="castails" class="popt">TAILS</button>
     </div>
-    <div id="caschoose" hidden>
+    <div id="caschoose" class="casacts" hidden>
       <button type="button" id="cascash" class="popt">CASH OUT</button>
     </div>
-    <p class="casnote">This wager is used for every game. Correct guesses pay 1.9x, 3.5x, 6.85x, 13x, 24x, 47x, then 89x. A wrong guess loses the wager.</p>
+    <p class="casnote">Correct guesses pay 1.9x, 3.5x, 6.85x, 13x, 24x, 47x, then 89x. A wrong guess loses the wager.</p>
+  </div>
+  <div id="casdice" hidden>
+    <p class="caslab">DICE</p>
+    <div class="casrow" aria-hidden="true">
+      <div class="casdie" id="casdiea">-</div>
+      <div class="casdie" id="casdieb">-</div>
+    </div>
+    <p id="casdicestat" class="casstat" aria-live="polite">Under, over, or seven.</p>
+    <div class="casacts">
+      <button type="button" id="casunder" class="popt">UNDER 7</button>
+      <button type="button" id="casseven" class="popt">SEVEN</button>
+      <button type="button" id="casover" class="popt">OVER 7</button>
+    </div>
+    <p class="casnote">Under or over 7 pays 2.3x. A 7 pays 5.5x.</p>
+  </div>
+  <div id="cascards" hidden>
+    <p class="caslab">CARDS</p>
+    <div class="casrow">
+      <div class="caswho"><span>YOU</span><div class="cascard" id="cascardsyou">-</div></div>
+      <div class="caswho"><span>DEALER</span><div class="cascard" id="cascardsdeal">-</div></div>
+    </div>
+    <p id="cascardstat" class="casstat" aria-live="polite">Deal a card against the dealer.</p>
+    <div class="casacts"><button type="button" id="casdeal" class="popt">DEAL</button></div>
+    <p class="casnote">Higher card pays 1.9x. A tie returns the wager.</p>
+  </div>
+  <div id="casslots" hidden>
+    <p class="caslab">SLOTS</p>
+    <div class="casrow" aria-hidden="true">
+      <div class="cassym" id="cassym0">-</div>
+      <div class="cassym" id="cassym1">-</div>
+      <div class="cassym" id="cassym2">-</div>
+    </div>
+    <p id="casslotstat" class="casstat" aria-live="polite">Spin the reels.</p>
+    <div class="casacts"><button type="button" id="casspin" class="popt">SPIN</button></div>
+    <p class="casnote">Two the same pays 1.2x. Three the same pays 8x. Three sevens pays 20x.</p>
   </div>
   <button type="button" id="casback" class="popt">BACK</button>
 </div>
