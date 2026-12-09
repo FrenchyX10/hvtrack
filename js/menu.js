@@ -329,7 +329,7 @@ const OVERLAYS=['intro','credits','settings','controls','dialog','results','paus
 function syncScreens(){ for(const n of OVERLAYS) $(n).classList.toggle('show',uiStack.includes(n)); paused=uiStack.includes('pause'); }
 function openScreen(n){ uiStack.push(n); syncScreens(); if(LISTS[n]) refreshList(n); }
 function closeScreen(){ uiStack.pop(); syncScreens(); const t=uiTop(); if(t&&LISTS[t]) refreshList(t); }
-function closeAll(){ uiStack.length=0; syncScreens(); try{ if(typeof shopClose==='function') shopClose(); }catch(e){} }
+function closeAll(){ uiStack.length=0; syncScreens(); try{ if(typeof shopClose==='function') shopClose(); }catch(e){} try{ if(typeof casinoClose==='function') casinoClose(); }catch(e){} }
 
 // ---------- option lists: intro, settings, pause, results and the confirmation dialog share one behaviour ----------
 // An item: {t:label, act, change(d):LEFT/RIGHT handler, val():value shown beside the label, cls}. Mouse: hovering focuses, a click is confirm.
@@ -354,6 +354,10 @@ function listNav(name,nav,rep){
   else if(nav==='cancel'&&L.cancel) L.cancel();
 }
 function uiNav(nav,rep,code){
+  if($('casino')&&$('casino').classList.contains('show')){
+    if(!rep&&nav==='cancel'&&typeof casinoClose==='function') casinoClose();
+    return;
+  }
   if($('shop')&&$('shop').classList.contains('show')){
     if(!rep&&nav==='cancel'&&typeof shopClose==='function') shopClose();
     return;

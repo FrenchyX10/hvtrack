@@ -539,6 +539,7 @@ function shopSpinStart(){
 let shopView='buy';
 function shopSay(t){ const el=$('shopstat'); if(el) el.textContent=t||''; }
 function shopOpen(){
+  try{ if(typeof casinoClose==='function') casinoClose(); }catch(e){}
   const el=$('shop'); if(!el) return;
   el.classList.add('show'); shopView='buy'; shopSay(''); shopPaint();
 }

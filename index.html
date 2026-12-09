@@ -403,10 +403,11 @@
   #macctcoins{flex:none;display:inline-flex;align-items:center;gap:calc(var(--u)*4)}
   #macctcoins[hidden]{display:none}
   #macctcoin{width:calc(var(--u)*13);height:calc(var(--u)*13);border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff6a0,#ffd400 46%,#c68600 78%);box-shadow:inset 0 0 0 1px rgba(90,40,0,.7)}
-  #mshop{flex:none;display:flex;align-items:center;justify-content:center;height:calc(var(--u)*30);min-height:36px;box-sizing:border-box;background:#0c1330;border:var(--u2) solid var(--gold);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*14);letter-spacing:var(--u);color:var(--gold);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-  #mshop:hover,#mshop:focus,#mmp:hover,#mmp:focus,#macct:hover,#macct:focus{background:rgba(255,212,0,.12);outline:var(--u2) solid #fff;outline-offset:var(--u2)}
-  #mshop:active{filter:brightness(.85)}
-  @media (hover:none){#mshop{min-height:44px;height:max(44px,calc(var(--u)*32))}}
+  #menubuy{flex:none;display:flex;gap:var(--u4);min-width:0}
+  #mshop,#mcasino{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;height:calc(var(--u)*30);min-height:36px;box-sizing:border-box;background:#0c1330;border:var(--u2) solid var(--gold);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*14);letter-spacing:var(--u);color:var(--gold);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #mshop:hover,#mshop:focus,#mcasino:hover,#mcasino:focus,#mmp:hover,#mmp:focus,#macct:hover,#macct:focus{background:rgba(255,212,0,.12);outline:var(--u2) solid #fff;outline-offset:var(--u2)}
+  #mshop:active,#mcasino:active{filter:brightness(.85)}
+  @media (hover:none){#mshop,#mcasino{min-height:44px;height:max(44px,calc(var(--u)*32))}}
   #mmp:active,#macct:active{filter:brightness(.85)}
   #mmp .short{display:none}
   body.menu #title{box-sizing:border-box;padding-left:calc(var(--u)*232);padding-right:calc(var(--u)*232)}
@@ -522,6 +523,34 @@
     #mshop{position:absolute;z-index:6;left:calc(env(safe-area-inset-left) + var(--u8));width:calc(50% - env(safe-area-inset-left) - var(--u16));bottom:calc(env(safe-area-inset-bottom) + max(48px,var(--u)*50) + var(--u8));height:max(48px,calc(var(--u)*48))}
     #mmp{width:calc(50% - var(--u8));justify-self:end}
   }
+  #casino{z-index:36;overflow-y:auto;align-items:stretch;justify-content:flex-start;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + var(--u12)) calc(env(safe-area-inset-right) + var(--u12)) calc(env(safe-area-inset-bottom) + var(--u12)) calc(env(safe-area-inset-left) + var(--u12));touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #casino>.goldh{font-size:calc(var(--u)*44);margin:var(--u8) 0 var(--u4)}
+  #cascoins{margin:0 auto var(--u8);text-align:center;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*20);letter-spacing:var(--u);color:var(--gold)}
+  #casino>.goldh,#cascoins,#caswager,#casflip,#casback{width:min(100%,calc(var(--u)*560));max-width:100%;margin-left:auto;margin-right:auto;box-sizing:border-box}
+  .caslab{margin:var(--u8) 0 var(--u6);text-align:center;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*16);letter-spacing:var(--u);color:var(--gold)}
+  #caschips{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--u8);margin:0 auto var(--u6)}
+  .caschip{appearance:none;-webkit-appearance:none;width:calc(var(--u)*52);height:calc(var(--u)*52);padding:0;border-radius:50%;border:calc(var(--u)*3) dashed rgba(255,255,255,.92);box-shadow:inset 0 0 0 calc(var(--u)*4) rgba(0,0,0,.28),0 0 0 calc(var(--u)*2) #140c04;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*12);letter-spacing:0;line-height:1;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .caschip[data-wager="1000"]{font-size:calc(var(--u)*10)}
+  .caschip.on{box-shadow:inset 0 0 0 calc(var(--u)*4) rgba(0,0,0,.28),0 0 0 calc(var(--u)*2) #fff,0 0 0 calc(var(--u)*4) var(--gold)}
+  .caschip:disabled{cursor:default;filter:saturate(.55) brightness(.75)}
+  .caschip[data-wager="10"]{background:radial-gradient(circle at 35% 32%,#fff,#e4e7f0 50%,#9aa3b8);color:#1a2030}
+  .caschip[data-wager="25"]{background:radial-gradient(circle at 35% 32%,#ffb0b0,#e02030 52%,#8a1020)}
+  .caschip[data-wager="50"]{background:radial-gradient(circle at 35% 32%,#b9d6ff,#2f6fe0 52%,#14367a)}
+  .caschip[data-wager="100"]{background:radial-gradient(circle at 35% 32%,#b6ffb0,#1fa84a 52%,#0c5a28)}
+  .caschip[data-wager="250"]{background:radial-gradient(circle at 35% 32%,#d2c4ff,#5a3ec4 52%,#2a1868)}
+  .caschip[data-wager="500"]{background:radial-gradient(circle at 35% 32%,#4a4a4a,#161616 55%,#000)}
+  .caschip[data-wager="1000"]{background:radial-gradient(circle at 35% 32%,#fff6a0,#ffd400 48%,#c68600);color:#3a2200}
+  #cascoin{width:calc(var(--u)*92);height:calc(var(--u)*92);margin:var(--u6) auto;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#fff6a0,#ffd400 46%,#c68600 78%);box-shadow:inset 0 0 0 calc(var(--u)*5) #a86b00,inset 0 0 0 calc(var(--u)*8) rgba(255,246,160,.45);font-family:var(--display);font-size:calc(var(--u)*40);color:#3a2200;letter-spacing:0}
+  #cascoin.flip{animation:casflip .72s linear}
+  @keyframes casflip{0%{transform:scaleX(1)}12%{transform:scaleX(.08)}25%{transform:scaleX(1)}37%{transform:scaleX(.08)}50%{transform:scaleX(1)}62%{transform:scaleX(.08)}75%{transform:scaleX(1)}87%{transform:scaleX(.08)}100%{transform:scaleX(1)}}
+  @media (prefers-reduced-motion:reduce){#cascoin.flip{animation:none}}
+  #casstat{min-height:calc(var(--u)*36);margin:var(--u6) 0;text-align:center;color:#ffd400;font-size:calc(var(--u)*14);font-weight:700;line-height:1.3}
+  #casguess,#caschoose{display:flex;gap:var(--u8)}
+  #casguess[hidden],#caschoose[hidden]{display:none}
+  #casflip .popt{flex:1;min-width:0;min-height:48px;box-sizing:border-box;font-size:calc(var(--u)*16);letter-spacing:var(--u);padding:var(--u6) var(--u6)}
+  #casflip .popt:disabled{color:#6a7696;border-color:#3a4a7c;cursor:default}
+  .casnote{margin:var(--u8) 0 0;text-align:center;color:var(--dim);font-size:calc(var(--u)*12);font-weight:700;line-height:1.35}
+  #casback{min-height:48px;margin-top:var(--u10)}
 </style>
 </head>
 <body>
@@ -543,7 +572,10 @@
     <div class="sarrow" id="dnext" role="button" aria-label="Harder"><svg viewBox="0 0 24 24"><path d="M9 3l9 9-9 9"/></svg></div>
   </div>
   <div id="trackcol">
-    <button type="button" id="mshop">SHOP</button>
+    <div id="menubuy">
+      <button type="button" id="mshop">SHOP</button>
+      <button type="button" id="mcasino">CASINO</button>
+    </div>
     <div id="special" role="group" aria-label="Special maps"><div class="sechead">SPECIAL MAPS</div><div id="sgrid"></div></div>
     <div id="normal" role="group" aria-label="Normal maps"><div class="sechead">NORMAL MAPS</div><div id="grid" role="group" aria-label="All tracks"></div></div>
   </div>
@@ -575,6 +607,28 @@
   </div>
   <div id="shoplist"></div>
   <p id="shopstat" aria-live="polite"></p>
+</div>
+<div id="casino" class="scrn" role="dialog" aria-modal="true" aria-label="Casino">
+  <h2 class="goldh">CASINO</h2>
+  <p id="cascoins"></p>
+  <div id="caswager">
+    <p class="caslab">WAGER</p>
+    <div id="caschips"></div>
+  </div>
+  <div id="casflip">
+    <p class="caslab">COINFLIP</p>
+    <div id="cascoin" aria-hidden="true">H</div>
+    <p id="casstat" aria-live="polite">Pick heads or tails.</p>
+    <div id="casguess">
+      <button type="button" id="casheads" class="popt">HEADS</button>
+      <button type="button" id="castails" class="popt">TAILS</button>
+    </div>
+    <div id="caschoose" hidden>
+      <button type="button" id="cascash" class="popt">CASH OUT</button>
+    </div>
+    <p class="casnote">This wager is used for every game. Correct guesses pay 1.9x, 3.5x, 6.85x, 13x, 24x, 47x, then 89x. A wrong guess loses the wager.</p>
+  </div>
+  <button type="button" id="casback" class="popt">BACK</button>
 </div>
 <div id="acct" class="scrn" role="dialog" aria-modal="true" aria-label="Account">
   <h2 id="accttit" class="goldh">CREATE ACCOUNT</h2>
@@ -736,6 +790,7 @@
 <script src="js/multi.js"></script>
 <script src="js/account.js"></script>
 <script src="js/skins.js"></script>
+<script src="js/casino.js"></script>
 <script>
 'use strict';
 // Core gameplay: car physics, race rules, AI opponents, camera, event handling and the main loop.
