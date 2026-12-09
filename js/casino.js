@@ -1,6 +1,7 @@
-// Casino. One wager for every game. The coinflip is a fair coin; the pays sit under a double each step.
+// Casino. One wager for every game. A coinflip guess wins 49% of the time. The pays sit under a double each step.
 const CAS_WAGERS=[10,25,50,100,250,500,1000];
 const CAS_PAY=[1.9,3.5,6.85,13,24,47,89];
+const CAS_WIN=0.49;
 const CAS_CAP=9999999;
 const cas={wager:10,phase:'idle',step:0,pot:0,guess:'',face:'',gen:0,timer:0};
 
@@ -86,7 +87,7 @@ function casGuess(side){
   }
   cas.phase='flip';
   cas.guess=side;
-  cas.face=Math.random()<0.5?'h':'t';
+  cas.face=Math.random()<CAS_WIN?side:(side==='h'?'t':'h');
   casSay('Flipping...');
   casPaint();
   casAnimate();
