@@ -194,7 +194,6 @@ async function acctGiveCoins(){
   const raw=String(($('acctadmincoins')&&$('acctadmincoins').value)||'').replace(/\s+/g,'');
   if(!/^[1-9][0-9]{0,6}$/.test(raw)){ acctSay('acctadminstat','Enter how many coins to add.'); return; }
   const add=+raw;
-  if(name.toLowerCase()===String(acct.user.name||'').toLowerCase()){ acctSay('acctadminstat','That is your account.'); return; }
   acct.busy=true;
   const btn=$('acctadmingo'); if(btn) btn.disabled=true;
   acctSay('acctadminstat','Giving coins...');
@@ -207,23 +206,34 @@ async function acctGiveCoins(){
     if(!r.ok) throw new Error('net');
     const uid=await r.json();
     if(typeof uid!=='string'||!uid){ acctSay('acctadminstat','No account has that name.'); return; }
-    if(uid===acct.user.uid){ acctSay('acctadminstat','That is your account.'); return; }
+    const self=uid===acct.user.uid;
     r=await fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'/coins.json'+auth);
     if(r.status===401||r.status===403){ acctSay('acctadminstat','That gift was refused.'); return; }
     if(!r.ok) throw new Error('net');
     const cur=await r.json();
     const have=(typeof cur==='number'&&isFinite(cur))?(cur|0):0;
-    const next=Math.min(9999999, have+add);
-    if(next===have){ acctSay('acctadminstat','That account is already at the coin limit.'); return; }
+    const base=self?Math.max(have, (typeof SAVE!=='undefined'?SAVE.coins:0)|0):have;
+    const next=Math.min(9999999, base+add);
+    if(next===base){ acctSay('acctadminstat','That account is already at the coin limit.'); return; }
     r=await fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'/coins.json'+auth,{method:'PUT',headers:{'Content-Type':'application/json'},body:String(next)});
     if(r.status===401||r.status===403){ acctSay('acctadminstat','That gift was refused.'); return; }
     if(!r.ok) throw new Error('net');
+    if(self){
+      clearTimeout(acctCoinTimer);
+      if(typeof SAVE!=='undefined'){
+        SAVE.coins=next;
+        try{ if(typeof saveGame==='function') saveGame(); }catch(e){}
+      }
+      acct.user.coins=next;
+      acctPersist();
+      try{ acctShowCoins(); }catch(e){}
+    }
     let shown=name;
     try{
       const nr=await fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'/name.json'+auth);
       if(nr.ok){ const real=await nr.json(); if(typeof real==='string'&&real) shown=real; }
     }catch(e){}
-    acctSay('acctadminstat','Gave '+(next-have)+' coins to '+shown+'. They now have '+next+'.');
+    acctSay('acctadminstat','Gave '+(next-base)+' coins to '+shown+'. They now have '+next+'.');
   }catch(e){ acctSay('acctadminstat','Could not reach the account service.'); }
   finally{ acct.busy=false; if(btn) btn.disabled=false; }
 }
