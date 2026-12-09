@@ -586,7 +586,7 @@ function shopCard(s, owned, eq){
 function shopPaint(){
   const list=$('shoplist'); if(!list) return;
   const owned=skinOwnedMap(), eq=skinEquipped();
-  $('shoptit').textContent=shopView==='skins'?'CAR SKINS':shopView==='limited'?'LIMITEDS':'SHOP';
+  $('shoptit').textContent=shopView==='skins'?'CAR SKINS':shopView==='limited'?'LIMITED SKINS':'SHOP';
   const coins=$('shopcoins');
   if(coins) coins.innerHTML='<i class="shopcoin" aria-hidden="true"></i>'+(SAVE.coins|0);
   $('shopbuytab').classList.toggle('on', shopView==='buy');
