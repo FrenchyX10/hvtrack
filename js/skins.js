@@ -17,10 +17,20 @@ const SKIN_LIST=[
   {id:'frost',name:'FROST',price:900,limited:1,blurb:'An ice car covered in spikes.',hex:'#f4f7fb',stripe:'#8fd4ff',body:[.92,.95,.98],trim:[.75,.9,1],dark:[.55,.7,.82],wing:[.8,.92,1],light:[.7,.95,1],tail:[.45,.75,1],glow:[.65,.9,1],helm:[.85,.94,1]},
   {id:'pine',name:'PINE',price:1100,limited:1,blurb:'A car carrying a Christmas tree.',hex:'#1e8a3a',stripe:'#ffd24a',body:[.08,.42,.16],trim:[.12,.55,.22],dark:[.05,.14,.08],wing:[.1,.28,.12],light:[1,.86,.3],tail:[.9,.15,.18],glow:[1,.8,.2]},
   {id:'cocoa',name:'COCOA',price:1000,limited:1,blurb:'A brown car with a mug on the roof.',hex:'#a56a3a',stripe:'#fff8ee',body:[.55,.32,.16],trim:[.96,.94,.9],dark:[.28,.14,.08],wing:[.95,.93,.88],light:[1,.7,.55],tail:[.85,.3,.2],helm:[.45,.26,.14]},
-  {id:'noel',name:'NOEL',price:1400,limited:1,blurb:'A red car piled with presents.',hex:'#14224a',stripe:'#ffd056',body:[.08,.12,.28],trim:[.95,.78,.28],dark:[.04,.06,.12],wing:[.12,.28,.16],light:[1,.25,.28],tail:[.25,.75,.32],glow:[1,.82,.3]}
+  {id:'noel',name:'NOEL',price:1400,limited:1,blurb:'A red car piled with presents.',hex:'#14224a',stripe:'#ffd056',body:[.08,.12,.28],trim:[.95,.78,.28],dark:[.04,.06,.12],wing:[.12,.28,.16],light:[1,.25,.28],tail:[.25,.75,.32],glow:[1,.82,.3]},
+  {id:'comet',name:'COMET',price:0,crate:1,blurb:'A silver rocket with a blue trail.',hex:'#d5dbe6',stripe:'#3ecbff',body:[.78,.82,.88],trim:[.2,.75,1],dark:[.12,.14,.18],wing:[.45,.9,1],light:[.7,.95,1],tail:[.2,.7,1]},
+  {id:'viper',name:'VIPER',price:0,crate:1,blurb:'A low green car with a snake head.',hex:'#1f8a3a',stripe:'#d6e25a',body:[.12,.5,.2],trim:[.85,.9,.25],dark:[.04,.14,.06],wing:[.2,.6,.25],light:[1,.9,.3],tail:[.8,.15,.12]},
+  {id:'shark',name:'SHARK',price:0,crate:1,blurb:'A grey car with a fin and teeth.',hex:'#7d8b96',stripe:'#f4f7f8',body:[.42,.5,.56],trim:[.95,.95,.95],dark:[.14,.16,.2],wing:[.5,.58,.64],light:[.35,.85,1],tail:[.75,.15,.15]},
+  {id:'hornet',name:'HORNET',price:0,crate:1,blurb:'A yellow car with wings and a stinger.',hex:'#f0c40e',stripe:'#161616',body:[.95,.78,.08],trim:[.08,.08,.08],dark:[.1,.1,.08],wing:[.8,.88,.45],light:[1,.95,.5],tail:[.9,.7,.1]},
+  {id:'pixel',name:'PIXEL',price:0,crate:1,blurb:'A blocky car with a bright screen.',hex:'#14d0e0',stripe:'#062026',body:[.1,.8,.9],trim:[.04,.18,.24],dark:[.03,.1,.14],wing:[.75,.95,1],light:[.4,1,1],tail:[.1,.7,.85]},
+  {id:'drift',name:'DRIFT',price:0,crate:1,blurb:'A pink car with a tall white wing.',hex:'#f23d86',stripe:'#f7f7f8',body:[.92,.2,.5],trim:[.95,.95,.98],dark:[.14,.05,.1],wing:[.96,.96,.98],light:[1,.5,.75],tail:[.9,.15,.45]},
+  {id:'meteor',name:'METEOR',price:0,crate:1,blurb:'A rock car with a hot core.',hex:'#6a3024',stripe:'#ffb15a',body:[.38,.16,.1],trim:[.15,.07,.05],dark:[.1,.05,.04],wing:[1,.45,.12],light:[1,.75,.3],tail:[1,.35,.08]},
+  {id:'owl',name:'OWL',price:0,crate:1,blurb:'A round night car with big eyes.',hex:'#3a2a62',stripe:'#f0e6c8',body:[.28,.18,.42],trim:[.55,.42,.7],dark:[.1,.08,.16],wing:[.92,.86,.74],light:[1,.9,.4],tail:[.85,.55,.15]},
+  {id:'baron',name:'BARON',price:0,crate:1,blurb:'A black wedge with a gold crest.',hex:'#14141c',stripe:'#e6b84a',body:[.08,.08,.1],trim:[.9,.72,.28],dark:[.04,.04,.06],wing:[.85,.2,.16],light:[1,.86,.4],tail:[.7,.08,.1]},
+  {id:'bubble',name:'BUBBLE',price:0,crate:1,blurb:'A pink car covered in bubbles.',hex:'#f28cba',stripe:'#fff4f8',body:[.95,.55,.75],trim:[.98,.9,.96],dark:[.55,.25,.4],wing:[.6,.9,1],light:[1,.95,1],tail:[.7,.9,.75]}
 ];
 const SKIN_CRATE_COST=250;
-const SKIN_CRATE=['royal','phantom','solar','santa','rudolph','frost','cocoa','pine','noel'];
+const SKIN_CRATE=['comet','viper','shark','hornet','pixel','drift','meteor','owl','baron','bubble'];
 const SKIN_GL={};
 function skinById(id){ for(let i=0;i<SKIN_LIST.length;i++) if(SKIN_LIST[i].id===id) return SKIN_LIST[i]; return null; }
 function skinKnown(id){ return !!skinById(String(id||'')); }
@@ -416,7 +426,184 @@ function skinNoel(m){
   m.box(-.62,1.85,-.2,.16,.16,.16,[.98,.98,.98]);
   m.box(-.48,2.05,-.2,.32,.1,.1,[.95,.1,.12]);
 }
-const SKIN_SHAPE={midnight:skinMidnight,volt:skinVolt,tidal:skinTidal,ember:skinEmber,royal:skinRoyal,phantom:skinPhantom,solar:skinSolar,santa:skinSanta,rudolph:skinRudolph,frost:skinFrost,pine:skinPine,cocoa:skinCocoa,noel:skinNoel};
+function skinComet(m){
+  skinAxles(m);
+  const s=[.78,.82,.88], d=[.12,.14,.18], b=[.25,.78,1];
+  m.box(0,.64,.05,1.22,.3,2.35,s);
+  m.box(0,.82,.2,.72,.22,1.35,d);
+  m.box(0,.72,1.25,.9,.22,.55,s);
+  m.box(0,.76,1.7,.55,.14,.4,s);
+  m.box(0,.8,2.02,.28,.1,.22,d);
+  m.box(0,1.08,.12,.48,.34,.75,d);
+  m.box(0,1.4,-.15,.1,.58,.6,b);
+  m.box(-.72,1.02,-.1,.38,.08,.85,b);
+  m.box(.72,1.02,-.1,.38,.08,.85,b);
+  m.box(0,1.02,-1.35,.85,.1,.4,d);
+  m.em=true;
+  m.box(0,.86,.15,.14,.06,1.7,b);
+  m.box(-.2,.7,-1.55,.18,.16,.32,[.15,.55,1]);
+  m.box(.2,.7,-1.55,.18,.16,.32,b);
+  m.box(-.22,.74,1.85,.16,.08,.08,b);
+  m.box(.22,.74,1.85,.16,.08,.08,b);
+  m.em=false;
+}
+function skinViper(m){
+  skinAxles(m);
+  const g=[.12,.52,.2], d=[.04,.14,.06], y=[.9,.92,.28];
+  m.box(0,.58,.08,1.28,.22,2.45,g);
+  m.box(0,.78,.3,.95,.22,1.35,d);
+  m.box(0,.96,1.05,.5,.28,.7,g);
+  m.box(0,1.28,1.2,.4,.42,.42,g);
+  m.box(0,1.4,1.5,.24,.14,.32,y);
+  m.box(0,1.32,1.78,.08,.06,.4,[.85,.16,.14]);
+  m.box(-.55,.74,.05,.1,.1,1.15,d);
+  m.box(.55,.74,.05,.1,.1,1.15,d);
+  m.em=true;
+  m.box(-.12,1.4,1.38,.12,.12,.08,y);
+  m.box(.12,1.4,1.38,.12,.12,.08,y);
+  m.box(-.28,.66,1.55,.22,.08,.06,y);
+  m.box(.28,.66,1.55,.22,.08,.06,y);
+  m.em=false;
+}
+function skinShark(m){
+  skinAxles(m);
+  const g=[.48,.56,.62], d=[.16,.18,.22], w=[.96,.97,.98];
+  m.box(0,.6,.1,1.2,.28,2.3,g);
+  m.box(0,.8,.85,.85,.24,1.05,d);
+  m.box(0,.7,1.5,.62,.16,.45,g);
+  m.box(0,.6,1.82,.78,.12,.22,d);
+  m.box(0,1.4,.02,.14,.78,.5,g);
+  m.box(-.62,.88,0,.1,.08,.55,[.75,.18,.18]);
+  m.box(.62,.88,-.08,.1,.08,.45,[.75,.18,.18]);
+  m.box(-.18,.68,1.9,.1,.14,.08,w);
+  m.box(0,.66,1.94,.1,.16,.08,w);
+  m.box(.18,.68,1.9,.1,.14,.08,w);
+  m.em=true;
+  m.box(-.14,.84,1.55,.12,.08,.06,[.3,.85,1]);
+  m.box(.14,.84,1.55,.12,.08,.06,[.3,.85,1]);
+  m.em=false;
+}
+function skinHornet(m){
+  skinAxles(m);
+  const y=[.96,.78,.08], k=[.1,.1,.1], wing=[.82,.9,.42];
+  m.box(0,.64,0,1.18,.32,2.15,y);
+  m.box(0,.86,-.05,.82,.2,1.15,k);
+  m.box(0,.74,.95,.62,.18,.5,y);
+  m.box(0,.7,-1.05,.48,.16,.4,k);
+  m.cone(0,.88,-1.45,.14,.55,6,k);
+  m.box(0,.96,.15,.95,.08,.55,k);
+  m.box(-.82,1.48,.02,.62,.06,.8,wing);
+  m.box(.82,1.48,.02,.62,.06,.8,wing);
+  m.em=true;
+  m.box(-.2,.76,1.25,.16,.1,.08,[1,.95,.45]);
+  m.box(.2,.76,1.25,.16,.1,.08,[1,.95,.45]);
+  m.box(0,.78,-1.55,.2,.1,.08,[1,.8,.15]);
+  m.em=false;
+}
+function skinPixel(m){
+  skinAxles(m);
+  const c=[.12,.82,.9], d=[.04,.16,.22], s=[.82,.96,1];
+  m.box(0,.62,0,1.28,.3,2.15,c);
+  m.box(0,1.05,-.08,.9,.52,1.15,d);
+  m.box(0,1.48,-.02,.52,.36,.52,c);
+  m.box(0,1.88,-.02,.08,.42,.08,s);
+  m.box(0,2.14,-.02,.18,.16,.18,s);
+  m.box(0,1.12,.52,.72,.32,.1,[.03,.08,.12]);
+  m.em=true;
+  m.box(-.16,1.18,.58,.16,.12,.06,c);
+  m.box(.16,1.18,.58,.16,.12,.06,c);
+  m.box(-.28,.7,1.25,.22,.1,.08,s);
+  m.box(.28,.7,1.25,.22,.1,.08,s);
+  m.em=false;
+}
+function skinDrift(m){
+  skinAxles(m);
+  const p=[.94,.18,.5], w=[.96,.96,.98], d=[.16,.05,.1];
+  m.box(0,.56,.05,1.32,.2,2.4,d);
+  m.box(0,.78,-.02,1.15,.28,1.7,p);
+  m.box(0,1.05,-.12,.78,.24,.85,w);
+  m.box(-.9,.5,0,.28,.12,.8,w);
+  m.box(.9,.5,0,.28,.12,.8,w);
+  m.box(0,1.68,-1.45,1.85,.08,.36,w);
+  m.box(-.5,1.28,-1.42,.08,.58,.1,d);
+  m.box(.5,1.28,-1.42,.08,.58,.1,d);
+  m.em=true;
+  m.box(-.32,.66,1.45,.28,.08,.06,p);
+  m.box(.32,.66,1.45,.28,.08,.06,p);
+  m.box(0,.72,-1.72,.7,.08,.06,p);
+  m.em=false;
+}
+function skinMeteor(m){
+  skinAxles(m);
+  const r=[.42,.16,.1], d=[.16,.07,.05], hot=[1,.55,.16];
+  m.box(0,.62,.05,1.22,.3,2.2,r);
+  m.box(-.28,.98,-.15,.55,.42,.5,d);
+  m.box(.32,.92,.28,.42,.36,.42,r);
+  m.box(0,1.18,-.4,.34,.32,.34,d);
+  m.box(.12,1.02,.6,.32,.26,.3,r);
+  m.cone(0,1.22,-.1,.16,.42,6,d);
+  m.em=true;
+  m.box(0,.84,.02,.36,.24,.36,[1,.78,.28]);
+  m.box(-.28,.72,1.32,.2,.08,.06,hot);
+  m.box(.28,.72,1.32,.2,.08,.06,hot);
+  m.box(0,.66,-1.28,.55,.1,.08,hot);
+  m.em=false;
+}
+function skinOwl(m){
+  skinAxles(m);
+  const b=[.28,.16,.4], f=[.58,.44,.72], cream=[.93,.88,.76], beak=[.9,.58,.16];
+  m.box(0,.58,.05,1.16,.24,2.15,b);
+  skinCylY(m,0,1.12,-.02,.46,.68,8,f);
+  m.cone(-.26,1.5,-.05,.14,.38,5,b);
+  m.cone(.26,1.5,-.05,.14,.38,5,b);
+  skinCylY(m,-.18,1.18,.3,.18,.16,6,cream);
+  skinCylY(m,.18,1.18,.3,.18,.16,6,cream);
+  m.box(-.18,1.18,.4,.1,.1,.06,b);
+  m.box(.18,1.18,.4,.1,.1,.06,b);
+  m.box(0,1.0,.48,.14,.12,.26,beak);
+  m.em=true;
+  m.box(-.18,1.18,.4,.08,.08,.04,[1,.88,.3]);
+  m.box(.18,1.18,.4,.08,.08,.04,[1,.88,.3]);
+  m.box(-.26,.66,1.28,.18,.08,.06,cream);
+  m.box(.26,.66,1.28,.18,.08,.06,cream);
+  m.em=false;
+}
+function skinBaron(m){
+  skinAxles(m);
+  const k=[.08,.08,.1], g=[.92,.74,.28], r=[.62,.1,.12];
+  m.box(0,.58,.08,1.28,.22,2.45,k);
+  m.box(0,.82,.15,1.02,.26,1.65,k);
+  m.box(0,1.05,-.02,.68,.22,.9,k);
+  m.box(0,.96,.1,.9,.08,1.15,g);
+  m.box(0,.78,1.55,.46,.32,.12,g);
+  m.box(0,.78,1.64,.1,.22,.05,r);
+  m.box(0,.78,1.64,.26,.08,.05,r);
+  m.cone(-.2,1.2,-.02,.1,.32,5,g);
+  m.cone(0,1.22,-.02,.12,.48,5,g);
+  m.cone(.2,1.2,-.02,.1,.32,5,g);
+  m.em=true;
+  m.box(0,1.02,.48,.42,.06,.06,g);
+  m.box(-.26,.66,1.85,.16,.08,.06,g);
+  m.box(.26,.66,1.85,.16,.08,.06,g);
+  m.box(0,.64,-1.4,.65,.08,.06,r);
+  m.em=false;
+}
+function skinBubble(m){
+  skinAxles(m);
+  const p=[.95,.55,.75], w=[.98,.92,.96], a=[.5,.82,1], y=[1,.84,.4], g=[.55,.92,.7];
+  m.box(0,.54,.1,1.12,.16,2.1,[.62,.28,.45]);
+  skinCylY(m,0,1.12,-.02,.48,.72,8,p);
+  skinCylY(m,0,1.52,-.02,.3,.26,8,w);
+  skinCylY(m,-.28,1.42,.12,.16,.2,6,a);
+  skinCylY(m,.3,1.22,-.16,.14,.18,6,y);
+  skinCylY(m,.08,1.68,.02,.12,.16,6,g);
+  m.em=true;
+  m.box(0,1.12,.42,.18,.1,.05,[1,.95,1]);
+  m.box(-.24,.62,1.28,.16,.08,.06,w);
+  m.box(.24,.62,1.28,.16,.08,.06,a);
+  m.em=false;
+}
+const SKIN_SHAPE={midnight:skinMidnight,volt:skinVolt,tidal:skinTidal,ember:skinEmber,royal:skinRoyal,phantom:skinPhantom,solar:skinSolar,santa:skinSanta,rudolph:skinRudolph,frost:skinFrost,pine:skinPine,cocoa:skinCocoa,noel:skinNoel,comet:skinComet,viper:skinViper,shark:skinShark,hornet:skinHornet,pixel:skinPixel,drift:skinDrift,meteor:skinMeteor,owl:skinOwl,baron:skinBaron,bubble:skinBubble};
 function skinBuggy(o){
   const m=new Mesh();
   const fn=SKIN_SHAPE[o.id];
@@ -558,7 +745,7 @@ function shopCrateLeft(){
 }
 function skinCrateRoll(){
   const left=shopCrateLeft();
-  if(!left.length){ shopSay('You already own every rare skin.'); shopPaint(); return; }
+  if(!left.length){ shopSay('You already own every crate car.'); shopPaint(); return; }
   if((SAVE.coins|0)<SKIN_CRATE_COST){ shopSay('Not enough coins.'); return; }
   const s=left[Math.floor(Math.random()*left.length)];
   if(typeof bankCoins==='function') bankCoins(-SKIN_CRATE_COST);
@@ -572,7 +759,7 @@ function skinCrateRoll(){
 }
 function skinBuy(id){
   const s=skinById(id);
-  if(!s||!(s.price>0)||skinOwnedMap()[id]) return;
+  if(!s||s.crate||!(s.price>0)||skinOwnedMap()[id]) return;
   if(!skinSaleOpen(s)){ shopSay('That car is gone.'); shopPaint(); return; }
   if((SAVE.coins|0)<s.price){ shopSay('Not enough coins.'); return; }
   if(typeof bankCoins==='function') bankCoins(-s.price);
@@ -614,7 +801,7 @@ function shopCratePanel(){
   const d=document.createElement('div'); d.className='skcard';
   d.innerHTML='<span class="skmeta"><b></b><span></span></span>';
   d.querySelector('.skmeta b').textContent='RARE CRATE';
-  d.querySelector('.skmeta span').textContent=left.length?'250 coins for one rare car you do not own.':'You already own every rare skin.';
+  d.querySelector('.skmeta span').textContent=left.length?'250 coins for one crate car you do not own.':'You already own every crate car.';
   const button=document.createElement('button');
   button.type='button'; button.className='skact'+(left.length?'':' off');
   button.textContent=left.length?'ROLL 250':'NONE LEFT';
@@ -653,7 +840,7 @@ function shopPaint(){
     shopSpinStart();
     return;
   }
-  const show=shopView==='skins'?SKIN_LIST.filter(s=>owned[s.id]):shopView==='limited'?SKIN_LIST.filter(s=>s.limited):SKIN_LIST.filter(s=>!s.limited);
+  const show=shopView==='skins'?SKIN_LIST.filter(s=>owned[s.id]):shopView==='limited'?SKIN_LIST.filter(s=>s.limited):SKIN_LIST.filter(s=>!s.limited&&!s.crate);
   if(shopView==='limited'){
     const g=document.createElement('p'); g.className='skgone'; g.textContent='GONE DECEMBER 20TH';
     list.appendChild(g);
