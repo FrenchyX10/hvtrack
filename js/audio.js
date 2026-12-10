@@ -24,26 +24,31 @@ function beep(freq,dur,type,delay){
   o.type=type||'square'; o.frequency.value=freq; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.12,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
   o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+dur+0.02);
 }
-// Menu notes are louder and longer than a race beep, and they wait until the context is actually running.
-function uiNote(freq,dur,type,delay){
+// A short wooden click, like a menu button. Its noise uses its own counter so a casino roll still uses Math.random.
+let uiSeed=0x6d2b79f5;
+function uiHash(){ uiSeed=(Math.imul(uiSeed,1664525)+1013904223)>>>0; return uiSeed/4294967296*2-1; }
+function uiClick(pitch,delay){
   if(!AC||muted) return;
-  const o=AC.createOscillator(), g=AC.createGain(), t0=AC.currentTime+(delay||0), d=Math.max(0.08,dur);
-  o.type=type||'square'; o.frequency.value=freq;
-  g.gain.setValueAtTime(0.42,t0); g.gain.setValueAtTime(0.42,t0+d*0.62); g.gain.exponentialRampToValueAtTime(0.0001,t0+d);
-  o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+d+0.03);
+  const p=pitch||1, dur=0.05, len=Math.max(8,(AC.sampleRate*dur)|0);
+  const buf=AC.createBuffer(1,len,AC.sampleRate), data=buf.getChannelData(0);
+  for(let i=0;i<len;i++) data[i]=uiHash()*Math.pow(1-i/len,3);
+  const t0=AC.currentTime+(delay||0);
+  const src=AC.createBufferSource(); src.buffer=buf; src.playbackRate.value=p;
+  const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1600*p; bp.Q.value=0.8;
+  const g=AC.createGain(); g.gain.setValueAtTime(0.85,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+0.045);
+  src.connect(bp); bp.connect(g); g.connect(AC.destination); src.start(t0);
+  const o=AC.createOscillator(), og=AC.createGain(); o.type='triangle'; o.frequency.value=220*p;
+  og.gain.setValueAtTime(0.16,t0); og.gain.exponentialRampToValueAtTime(0.0001,t0+0.022);
+  o.connect(og); og.connect(AC.destination); o.start(t0); o.stop(t0+0.025);
 }
 function uiNotes(kind){
-  if(kind==='win'){ uiNote(659,0.12,'square'); uiNote(880,0.14,'square',0.1); uiNote(1175,0.28,'square',0.22); }
-  else if(kind==='lose'){ uiNote(196,0.16,'sawtooth'); uiNote(130,0.28,'triangle',0.12); }
-  else if(kind==='cash'){ uiNote(523,0.1,'square'); uiNote(784,0.2,'square',0.09); }
-  else if(kind==='flip'){ uiNote(392,0.08,'square'); uiNote(523,0.08,'square',0.1); uiNote(392,0.08,'square',0.2); uiNote(784,0.16,'square',0.32); }
-  else if(kind==='spin'){ uiNote(330,0.08,'square'); uiNote(415,0.08,'square',0.08); uiNote(494,0.08,'square',0.16); uiNote(659,0.16,'square',0.26); }
-  else if(kind==='chip'){ uiNote(880,0.09,'square'); uiNote(1319,0.12,'triangle',0.06); }
-  else if(kind==='open'){ uiNote(523,0.12,'square'); uiNote(784,0.22,'square',0.1); }
-  else if(kind==='back'){ uiNote(440,0.1,'square'); uiNote(294,0.18,'triangle',0.08); }
-  else if(kind==='no') uiNote(140,0.28,'sawtooth');
-  else if(kind==='go'){ uiNote(523,0.1,'square'); uiNote(784,0.12,'square',0.09); uiNote(1047,0.22,'square',0.18); }
-  else uiNote(740,0.11,'square');
+  if(kind==='win'||kind==='cash'||kind==='go'){ uiClick(1.05); uiClick(1.35,0.06); }
+  else if(kind==='lose'||kind==='no') uiClick(0.62);
+  else if(kind==='flip'||kind==='spin'){ uiClick(0.9); uiClick(1,0.06); uiClick(1.12,0.12); uiClick(1.28,0.18); }
+  else if(kind==='chip') uiClick(1.32);
+  else if(kind==='open') uiClick(1.1);
+  else if(kind==='back') uiClick(0.78);
+  else uiClick(1);
 }
 function uiTap(kind){
   uiUnlock();
