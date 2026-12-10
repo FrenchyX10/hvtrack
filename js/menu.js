@@ -515,6 +515,7 @@ function openResults(){
   $('rclear').textContent=e.cleared?'TRACK CLEARED':'Finish in the top 3 to clear this track';
   $('rclear').classList.toggle('ok',e.cleared);
   $('rtime').textContent='Time '+fmt(race.finishT)+'  \u2022  '+DIFF.name+' DIFFICULTY'+(paid?'  \u2022  +'+paid+' COINS':'');
+  const rpay=$('rpay'); if(rpay) rpay.textContent=paid?'+'+paid+' COINS':'';
   $('runlock').textContent=e.unlocked.length?'NEW TRACK'+(e.unlocked.length>1?'S':'')+' UNLOCKED: '+e.unlocked.map(l=>LEVELS[l].name).join(', '):'';
   $('rwin').style.display=e.won?'':'none';
   const nx={t:'NEXT TRACK',act:()=>showMenu(next)}, again={t:'RETRY RACE',act:()=>{ closeAll(); startRace(); }}, back={t:'BACK TO MENU',act:()=>showMenu()};     // NEXT TRACK: back to track select with the next track selected

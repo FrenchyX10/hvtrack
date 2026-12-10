@@ -530,8 +530,9 @@
   .mpod b{flex:0 0 3.2em;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*18)}
   .mpod.p1 b{color:#ffd400} .mpod.p2 b{color:#dfe6ef} .mpod.p3 b{color:#d6894a}
   .mpod .tm{margin-left:auto;color:var(--dim);font-size:calc(var(--u)*13)}
-  #mpodpay{text-align:center;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*18);letter-spacing:var(--u);color:var(--gold)}
-  #mpodpay:empty{display:none}
+  #mpodpay,#rpay{text-align:center;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*18);letter-spacing:var(--u);color:var(--gold)}
+  #mpodpay:empty,#rpay:empty{display:none}
+  #rpay{margin-top:var(--u6)}
   #mpodbtn{min-height:52px;margin-top:var(--u8)}
   @media (max-aspect-ratio:1/1){
     #mshop{position:absolute;z-index:6;left:calc(env(safe-area-inset-left) + var(--u8));width:calc(50% - env(safe-area-inset-left) - var(--u16));bottom:calc(env(safe-area-inset-bottom) + max(48px,var(--u)*50) + var(--u8));height:max(48px,calc(var(--u)*48))}
@@ -664,7 +665,7 @@
 </div>
 <div id="loading"></div>
 <div id="pause" class="dimmed" role="dialog" aria-modal="true" aria-label="Paused"><div class="box"><h2 class="goldh">PAUSED</h2><div id="pbody"><div id="plist" class="olist"></div><div id="pctl"></div></div><div id="phint" class="uhint"></div></div></div>
-<div id="results" class="dimmed" role="dialog" aria-modal="true" aria-label="Results"><div class="box"><h2 id="rplace" class="goldh"></h2><div id="rclear"></div><div id="rtime"></div><div id="rwin"><div class="goldh">CONGRATULATIONS!</div>You have cleared every track. You beat the game!</div><div id="runlock"></div><div id="rlist" class="olist"></div></div></div>
+<div id="results" class="dimmed" role="dialog" aria-modal="true" aria-label="Results"><div class="box"><h2 id="rplace" class="goldh"></h2><div id="rclear"></div><div id="rtime"></div><div id="rpay"></div><div id="rwin"><div class="goldh">CONGRATULATIONS!</div>You have cleared every track. You beat the game!</div><div id="runlock"></div><div id="rlist" class="olist"></div></div></div>
 <div id="settings" class="scrn" role="dialog" aria-label="Settings"><h2 id="stit" class="goldh">SETTINGS</h2><div id="slist" class="olist"></div><div id="snote"></div><div id="shint" class="uhint"></div></div>
 <div id="credits" class="scrn" role="dialog" aria-label="Credits"><h2 id="ctit" class="goldh">CREDITS</h2><div id="clines"></div><div id="clist" class="olist"></div><div id="chint" class="uhint"></div></div>
 <div id="controls" class="scrn" role="dialog" aria-label="Controls"><h2 id="ktit" class="goldh">CONTROLS</h2><div id="ktable"></div><div id="kbtns"><div id="kreset" class="popt" role="button">RESET TO DEFAULTS</div><div id="kback" class="popt" role="button">BACK</div></div><div id="knote" aria-live="polite"></div><div id="khint" class="uhint"></div></div>
@@ -1421,7 +1422,7 @@ function racerCollide(){
 
 // ---------- coins ----------
 // One gold coin on the road at a time, closer and sooner than the first version. Picking it up puts a little nitro back in the tank.
-// Outside easy mode it also adds 2 menu coins. A finished place pays once, when the results or the podium open.
+// Outside easy mode it also adds 2 menu coins. A finished place pays once: a solo race pays when you finish, and a multiplayer race pays when the podium opens. Easy and exploration pay nothing.
 function spawnCoin(){
   if(!track.length||!M||!TL) return;
   let i=car.idx, left=45+Math.random()*70, guard=0;
@@ -1540,7 +1541,7 @@ function handleEvents(){
       for(let i=0;i<12;i++) emit(car.x,car.y+1.1,car.z,rr(-5,5),rr(3,8),rr(-5,5),0.4,0.14,[1,.84,.15],{grav:14,a:1});
       beep(988,0.07); beep(1318,0.1,'square',0.05);
     }
-    else if(e.t==='finish'){ beep(660,0.1); beep(880,0.1,'square',0.12); beep(1320,0.3,'square',0.24); const mpOn=typeof mpRacing==='function'&&mpRacing(); race.earned=AI_DRIVE||!OPPONENTS||curLevel!==LEVEL_ORDER[sel]||mpOn?null:recordFinish(LEVEL_ORDER[sel],race.place); race.resT=mpOn&&typeof mpStillRacing==='function'&&mpStillRacing()?0:RESULTS_DELAY; }
+    else if(e.t==='finish'){ beep(660,0.1); beep(880,0.1,'square',0.12); beep(1320,0.3,'square',0.24); const mpOn=typeof mpRacing==='function'&&mpRacing(); race.earned=AI_DRIVE||!OPPONENTS||curLevel!==LEVEL_ORDER[sel]||mpOn?null:recordFinish(LEVEL_ORDER[sel],race.place); if(!mpOn) payRaceCoins(); race.resT=mpOn&&typeof mpStillRacing==='function'&&mpStillRacing()?0:RESULTS_DELAY; }
   }
   car.events.length=0;
 }
