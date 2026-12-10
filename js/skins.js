@@ -38,10 +38,11 @@ function skinRarityName(s){ const r=s&&SKIN_RARITY[s.rarity]; return r?r.name:'C
 function skinRarityTag(el, s){
   if(!el) return;
   if(!s){ el.textContent=''; el.className='skrarity'; return; }
+  if(s.limited){ el.textContent='LIMITED'; el.className='skrarity limited'; return; }
   el.textContent=skinRarityName(s);
   el.className='skrarity '+(s.rarity||'common');
 }
-function skinWonLine(s){ return (s?skinRarityName(s)+' '+s.name:'That car')+' is yours.'; }
+function skinWonLine(s){ return (s?(s.limited?'LIMITED':skinRarityName(s))+' '+s.name:'That car')+' is yours.'; }
 function skinKnown(id){ return !!skinById(String(id||'')); }
 function skinSaleOpen(s, now){ if(!s||!s.limited) return true; return (now==null?Date.now():now)<SKIN_END; }
 function skinOwnedMap(){
