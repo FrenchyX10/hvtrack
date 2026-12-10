@@ -653,6 +653,9 @@ function skinPackOf(id){
     const w=new Mesh(); w.cylX(0,0,0,.62,.6,8,[.1,.1,.1],[.6,.6,.62]);
     if(typeof WHEELS!=='undefined') for(const p of WHEELS) skinPush(nums, w, p[0], p[1], p[2]);
   }catch(e){}
+  return skinPackFrom(nums);
+}
+function skinPackFrom(nums){
   const tris=new Float32Array(nums);
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
   for(let i=0;i<tris.length;i+=16) for(let k=0;k<9;k+=3){
@@ -663,7 +666,23 @@ function skinPackOf(id){
   const sc=Math.min((SKIN_PW-8)/(2*rad),(SKIN_PH-8)/(2*(hy*SKIN_PIT_C+rad*SKIN_PIT_S)));
   return {tris, cx:(x0+x1)/2, cy:(y0+y1)/2, cz:(z0+z1)/2, sc};
 }
+function skinCrateMesh(){
+  const m=new Mesh(), body=[.1,.26,.58], lid=[.18,.42,.86], gold=[.95,.78,.28], dark=[.05,.08,.16];
+  m.box(0,.58,0,1.7,.95,1.15,body);
+  m.box(0,1.18,-.04,1.78,.36,1.22,lid);
+  m.box(0,.58,.58,.18,.98,.07,gold);
+  m.box(0,1.18,.58,.2,.4,.07,gold);
+  m.box(-.78,.58,0,.1,.98,.95,gold);
+  m.box(.78,.58,0,.1,.98,.95,gold);
+  m.box(0,.16,0,1.55,.14,1.02,dark);
+  m.em=true;
+  m.box(0,.78,.62,.36,.24,.06,gold);
+  m.box(0,1.34,0,.95,.08,.6,[.4,.8,1]);
+  m.em=false;
+  return m;
+}
 try{ for(const s of SKIN_LIST) SKIN_PACK[s.id]=skinPackOf(s.id); }catch(e){}
+try{ const nums=[]; skinPush(nums, skinCrateMesh(), 0, 0, 0); SKIN_PACK.crate=skinPackFrom(nums); }catch(e){}
 function skinPreviewDraw(cv, pack, ang){
   if(!pack||!cv) return;
   const W=SKIN_PW, H=SKIN_PH, tris=pack.tris, d=skinIM.data, zb=skinZB, fx=pack.cx, fy=pack.cy, fz=pack.cz, sc=pack.sc;
@@ -884,7 +903,7 @@ function shopCratePanel(){
   const d=document.createElement('div'); d.className='skcard skreel';
   d.innerHTML='<canvas class="skprev skstage" width="120" height="80" aria-hidden="true"></canvas><span class="skmeta"><b></b><i class="skrarity"></i><span></span></span>';
   const cv=d.querySelector('canvas');
-  if(shown) cv.dataset.id=shown.id;
+  cv.dataset.id=shown?shown.id:'crate';
   d.querySelector('b').textContent=shown?shown.name:'RARE CRATE';
   skinRarityTag(d.querySelector('.skrarity'), shown);
   const note=d.querySelector('.skmeta span');
