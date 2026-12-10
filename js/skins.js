@@ -725,17 +725,19 @@ function shopSpinStart(){
   shopPreviews(reduce?0.7:(0.7+(performance.now()-shopT0)/1000*0.85));
 }
 
-let shopView='buy', shopCrateLast='';
+let shopView='buy', shopCrateLast='', shopCrateAnim=null;
 function shopSay(t){ const el=$('shopstat'); if(el) el.textContent=t||''; }
+function shopCrateHalt(){ if(!shopCrateAnim) return; clearTimeout(shopCrateAnim.timer); shopCrateAnim=null; }
 function shopOpen(){
   try{ if(typeof casinoClose==='function') casinoClose(); }catch(e){}
   const el=$('shop'); if(!el) return;
+  shopCrateHalt();
   el.classList.add('show'); shopView='buy'; shopCrateLast=''; shopSay(''); shopPaint();
 }
-function shopClose(){ shopSpinOn=false; shopCrateLast=''; const el=$('shop'); if(el) el.classList.remove('show'); }
+function shopClose(){ shopSpinOn=false; shopCrateLast=''; shopCrateHalt(); const el=$('shop'); if(el) el.classList.remove('show'); }
 function shopShow(view){
   shopView=view==='skins'?'skins':view==='limited'?'limited':view==='crates'?'crates':'buy';
-  if(shopView!=='crates') shopCrateLast='';
+  if(shopView!=='crates'){ shopCrateLast=''; shopCrateHalt(); }
   shopSay(''); shopPaint();
 }
 function shopCrateLeft(){
@@ -743,7 +745,71 @@ function shopCrateLeft(){
   for(let i=0;i<SKIN_CRATE.length;i++){ const s=skinById(SKIN_CRATE[i]); if(s&&!owned[s.id]) left.push(s); }
   return left;
 }
+function shopCrateSeq(pool, winId){
+  const ids=[];
+  for(let i=0;i<pool.length;i++) if(pool[i]&&pool[i].id) ids.push(pool[i].id);
+  if(!ids.length) return [winId];
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches) return [winId];
+  const seq=[], need=ids.length<2?8:18;
+  let i=0;
+  while(seq.length<need || seq[seq.length-1]!==winId){
+    seq.push(ids[i%ids.length]);
+    i++;
+    if(seq.length>40){ if(seq[seq.length-1]!==winId) seq.push(winId); break; }
+  }
+  return seq;
+}
+function shopCrateDelay(i, n){
+  const t=n<=1?1:i/Math.max(1,n-1);
+  return 45+t*t*280;
+}
+function shopCrateShow(){
+  const a=shopCrateAnim; if(!a) return;
+  const id=a.seq[a.i], s=skinById(id);
+  const cv=document.querySelector('#shoplist .skstage');
+  if(cv){
+    cv.dataset.id=id;
+    const pack=SKIN_PACK[id];
+    if(pack) skinPreviewDraw(cv, pack, 0.7+(performance.now()-(shopT0||0))/1000*0.85);
+  }
+  const name=document.querySelector('#shoplist .skreel b');
+  const note=document.querySelector('#shoplist .skreel .skmeta span');
+  if(name) name.textContent=s?s.name:'';
+  if(note) note.textContent=a.i>=a.seq.length-1&&s?s.blurb:'Rolling...';
+}
+function shopCratePlay(seq, winId){
+  if(!seq||seq.length<2){
+    shopCrateAnim=null; shopCrateLast=winId;
+    const s=skinById(winId);
+    shopSay((s?s.name:'That car')+' is yours.');
+    shopPaint();
+    return;
+  }
+  const gen={};
+  shopCrateAnim={seq:seq, i:0, win:winId, gen:gen, timer:0};
+  shopSay('Rolling...');
+  shopPaint();
+  const finish=()=>{
+    if(!shopCrateAnim||shopCrateAnim.gen!==gen) return;
+    const s=skinById(winId);
+    shopCrateAnim=null; shopCrateLast=winId;
+    shopSay((s?s.name:'That car')+' is yours.');
+    shopPaint();
+  };
+  const step=()=>{
+    if(!shopCrateAnim||shopCrateAnim.gen!==gen) return;
+    const el=$('shop');
+    if(!el||!el.classList.contains('show')||shopView!=='crates'){ shopCrateHalt(); return; }
+    if(shopCrateAnim.i>=seq.length-1){ shopCrateAnim.timer=setTimeout(finish, 480); return; }
+    shopCrateAnim.i++;
+    shopCrateShow();
+    shopCrateAnim.timer=setTimeout(step, shopCrateDelay(shopCrateAnim.i, seq.length));
+  };
+  shopCrateShow();
+  shopCrateAnim.timer=setTimeout(step, shopCrateDelay(0, seq.length));
+}
 function skinCrateRoll(){
+  if(shopCrateAnim) return;
   const left=shopCrateLeft();
   if(!left.length){ shopSay('You already own every crate car.'); shopPaint(); return; }
   if((SAVE.coins|0)<SKIN_CRATE_COST){ shopSay('Not enough coins.'); return; }
@@ -753,9 +819,8 @@ function skinCrateRoll(){
   const m=skinOwnedMap(); m[s.id]=1; SAVE.skins=m;
   try{ if(typeof saveGame==='function') saveGame(); }catch(e){}
   try{ if(typeof acctNoteSkins==='function') acctNoteSkins(); }catch(e){}
-  shopCrateLast=s.id;
-  shopSay(s.name+' is yours.');
-  shopPaint();
+  shopCrateLast='';
+  shopCratePlay(shopCrateSeq(left, s.id), s.id);
 }
 function skinBuy(id){
   const s=skinById(id);
@@ -797,27 +862,25 @@ function shopCard(s, owned, eq){
   return d;
 }
 function shopCratePanel(){
-  const left=shopCrateLeft();
-  const d=document.createElement('div'); d.className='skcard';
-  d.innerHTML='<span class="skmeta"><b></b><span></span></span>';
-  d.querySelector('.skmeta b').textContent='RARE CRATE';
-  d.querySelector('.skmeta span').textContent=left.length?'250 coins for one crate car you do not own.':'You already own every crate car.';
+  const left=shopCrateLeft(), rolling=!!shopCrateAnim;
+  const shown=rolling?skinById(shopCrateAnim.seq[shopCrateAnim.i]):(shopCrateLast?skinById(shopCrateLast):null);
+  const d=document.createElement('div'); d.className='skcard skreel';
+  d.innerHTML='<canvas class="skprev skstage" width="120" height="80" aria-hidden="true"></canvas><span class="skmeta"><b></b><span></span></span>';
+  const cv=d.querySelector('canvas');
+  if(shown) cv.dataset.id=shown.id;
+  d.querySelector('b').textContent=shown?shown.name:'RARE CRATE';
+  const note=d.querySelector('.skmeta span');
+  if(rolling) note.textContent='Rolling...';
+  else if(shown) note.textContent=shown.blurb;
+  else note.textContent=left.length?'250 coins for one crate car you do not own.':'You already own every crate car.';
   const button=document.createElement('button');
-  button.type='button'; button.className='skact'+(left.length?'':' off');
-  button.textContent=left.length?'ROLL 250':'NONE LEFT';
-  if(left.length) button.dataset.act='roll';
-  else button.disabled=true;
-  d.appendChild(button);
-  return d;
-}
-function shopCratePrize(s){
-  const d=document.createElement('div'); d.className='skcard';
-  d.innerHTML='<canvas class="skprev" width="120" height="80" aria-hidden="true"></canvas><span class="skmeta"><b></b><span></span></span>';
-  d.querySelector('canvas').dataset.id=s.id;
-  d.querySelector('.skmeta b').textContent=s.name;
-  d.querySelector('.skmeta span').textContent=s.blurb;
-  const button=document.createElement('button');
-  button.type='button'; button.className='skact off'; button.disabled=true; button.textContent='WON';
+  button.type='button';
+  if(rolling||!left.length){
+    button.className='skact off'; button.disabled=true;
+    button.textContent=rolling?'ROLLING':(shown?'WON':'NONE LEFT');
+  }else{
+    button.className='skact'; button.textContent='ROLL 250'; button.dataset.act='roll';
+  }
   d.appendChild(button);
   return d;
 }
@@ -835,8 +898,6 @@ function shopPaint(){
   list.innerHTML='';
   if(shopView==='crates'){
     list.appendChild(shopCratePanel());
-    const won=skinById(shopCrateLast);
-    if(won&&owned[won.id]) list.appendChild(shopCratePrize(won));
     shopSpinStart();
     return;
   }
