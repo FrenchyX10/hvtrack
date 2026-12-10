@@ -1552,6 +1552,7 @@ const HOLD=/[?&]hold/.test(location.search);
 function frame(now){
   const dt=Math.min(0.1,(now-last)/1000); last=now;
   pollPad(dt);
+  if(typeof lobbyMusic==='function'){ const room=$('mp'); lobbyMusic(race.state==='menu'&&!(room&&room.classList.contains('show')&&!$('mplobby').classList.contains('on'))); }
   if(race.state==='menu'||race.state==='loading'){ if(gainN) gainN.gain.value=0; requestAnimationFrame(frame); return; }   // no engine sound outside a race
   if(paused){ if(gainN) gainN.gain.value=0; csHum(false); acc=0; render(); requestAnimationFrame(frame); return; }   // pause menu: the world stands still
   if(race.state==='cutscene'){ csFrame(dt); requestAnimationFrame(frame); return; }                  // a cutscene plays its script instead of the race (js/cutscene.js)

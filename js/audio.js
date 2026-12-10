@@ -57,6 +57,62 @@ function uiTap(kind){
   if(AC.state==='running'){ play(); return; }
   try{ const p=AC.resume(); if(p&&p.then) p.then(play); else play(); }catch(e){}
 }
+// A short original loop for the track menu and the multiplayer lobby. It fades out when a race starts.
+let lobbyWant=false, lobbySrc=null, lobbyGain=null, lobbyKick=false;
+function lobbyRender(){
+  const bpm=104, beats=16, spb=60/bpm, sr=AC.sampleRate, len=(sr*beats*spb)|0;
+  const buf=AC.createBuffer(1,len,sr), d=buf.getChannelData(0);
+  const tone=(midi,beat,hold,amp,soft)=>{
+    const f=440*Math.pow(2,(midi-69)/12), i0=(beat*spb*sr)|0, n=Math.min(len-i0,(hold*spb*sr)|0);
+    for(let i=0;i<n;i++){
+      const k=i/n, env=Math.min(1,i/(sr*0.02))*Math.pow(1-k,soft?1.15:0.55);
+      const u=((f*i/sr)%1+1)%1;
+      d[i0+i]+= (soft?(u<0.5?0.5:-0.5):Math.sin(u*6.2832))*env*amp;
+    }
+  };
+  const bass=[45,45,40,38];
+  for(let bar=0;bar<4;bar++) tone(bass[bar], bar*4, 3.5, 0.34, false);
+  const lead=[64,67,69,72,69,67,64,62,64,67,69,71,69,67,64,62];
+  for(let i=0;i<16;i++) tone(lead[i], i, 0.86, 0.1, true);
+  for(let i=0;i<len;i++) d[i]+=uiHash()*0.012;
+  let peak=0; for(let i=0;i<len;i++) peak=Math.max(peak,Math.abs(d[i]));
+  if(peak>0.85){ const s=0.85/peak; for(let i=0;i<len;i++) d[i]*=s; }
+  return buf;
+}
+function lobbyStart(){
+  if(!AC||lobbySrc||!lobbyWant) return;
+  const src=AC.createBufferSource(), g=AC.createGain(), f=AC.createBiquadFilter();
+  src.buffer=lobbyRender(); src.loop=true;
+  f.type='lowpass'; f.frequency.value=2200;
+  const t=AC.currentTime;
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.2,t+0.8);
+  src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
+  lobbySrc=src; lobbyGain=g;
+}
+function lobbyHalt(){
+  const src=lobbySrc, g=lobbyGain;
+  if(!src) return;
+  lobbySrc=null; lobbyGain=null;
+  try{
+    const t=AC.currentTime, now=Math.max(0.0001,g.gain.value);
+    g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(now,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.45);
+    src.stop(t+0.5);
+  }catch(e){ try{ src.stop(); }catch(e2){} }
+}
+function lobbyMusic(on){
+  on=!!on&&!muted;
+  if(!on){ lobbyWant=false; lobbyKick=false; lobbyHalt(); return; }
+  if(lobbySrc){ lobbyWant=true; return; }
+  lobbyWant=true;
+  uiUnlock();
+  if(!AC) return;
+  if(AC.state==='running'){ lobbyStart(); return; }
+  if(lobbyKick) return;
+  lobbyKick=true;
+  const done=()=>{ lobbyKick=false; if(lobbyWant&&AC&&AC.state==='running') lobbyStart(); };
+  try{ const p=AC.resume(); if(p&&p.then) p.then(done); else done(); }
+  catch(e){ lobbyKick=false; }
+}
 function sfx(kind){
   if(!AC||muted) return;
   const dur={boom:1.3,crash:0.4,splash:0.4,thud:0.25}[kind]||0.3, len=(AC.sampleRate*dur)|0;
