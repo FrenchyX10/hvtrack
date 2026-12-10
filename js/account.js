@@ -262,11 +262,11 @@ async function acctGiveCoins(){
   const name=acctNormName($('acctadmingive')&&$('acctadmingive').value);
   if(!/^[A-Za-z0-9]{3,16}$/.test(name)){ acctSay('acctadminstat','Use 3 to 16 letters or numbers.'); return; }
   const raw=String(($('acctadmincoins')&&$('acctadmincoins').value)||'').replace(/\s+/g,'');
-  if(!/^[1-9][0-9]{0,6}$/.test(raw)){ acctSay('acctadminstat','Enter how many coins to add.'); return; }
+  if(!/^-?[1-9][0-9]{0,6}$/.test(raw)){ acctSay('acctadminstat','Enter a number. A minus takes coins away.'); return; }
   const add=+raw;
   acct.busy=true;
   const btn=$('acctadmingo'); if(btn) btn.disabled=true;
-  acctSay('acctadminstat','Giving coins...');
+  acctSay('acctadminstat', add<0?'Taking coins...':'Giving coins...');
   try{
     const token=await acctToken();
     const auth='?auth='+encodeURIComponent(token);
@@ -283,8 +283,8 @@ async function acctGiveCoins(){
     const cur=await r.json();
     const have=(typeof cur==='number'&&isFinite(cur))?(cur|0):0;
     const base=self?Math.max(have, (typeof SAVE!=='undefined'?SAVE.coins:0)|0):have;
-    const next=Math.min(9999999, base+add);
-    if(next===base){ acctSay('acctadminstat','That account is already at the coin limit.'); return; }
+    const next=Math.max(0, Math.min(9999999, base+add));
+    if(next===base){ acctSay('acctadminstat', add<0?'That account already has 0 coins.':'That account is already at the coin limit.'); return; }
     r=await fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'/coins.json'+auth,{method:'PUT',headers:{'Content-Type':'application/json'},body:String(next)});
     if(r.status===401||r.status===403){ acctSay('acctadminstat','That gift was refused.'); return; }
     if(!r.ok) throw new Error('net');
@@ -304,7 +304,8 @@ async function acctGiveCoins(){
       const nr=await fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'/name.json'+auth);
       if(nr.ok){ const real=await nr.json(); if(typeof real==='string'&&real) shown=real; }
     }catch(e){}
-    acctSay('acctadminstat','Gave '+(next-base)+' coins to '+shown+'. They now have '+next+'.');
+    const delta=next-base;
+    acctSay('acctadminstat', delta<0?('Took '+(-delta)+' coins from '+shown+'. They now have '+next+'.'):('Gave '+delta+' coins to '+shown+'. They now have '+next+'.'));
   }catch(e){ acctSay('acctadminstat','Could not reach the account service.'); }
   finally{ acct.busy=false; if(btn) btn.disabled=false; }
 }
