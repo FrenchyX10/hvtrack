@@ -2,9 +2,20 @@
 // Tiny synth: engine drone and one-shot beeps / noise effects.
 let AC=null, osc=null, gainN=null, muted=false;   // muted: no key toggles it any more; it is kept for the settings screen to come
 function initAudio(){ if(AC) return;
-  try{ AC=new (window.AudioContext||window.webkitAudioContext)(); osc=AC.createOscillator(); osc.type='sawtooth';
+  try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }
+  catch(e){ AC=null; return; }
+  try{ osc=AC.createOscillator(); osc.type='sawtooth';
     const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=420; gainN=AC.createGain(); gainN.gain.value=0;
-    osc.connect(f); f.connect(gainN); gainN.connect(AC.destination); osc.start(); }catch(e){ AC=null; } }
+    osc.connect(f); f.connect(gainN); gainN.connect(AC.destination); osc.start(); }catch(e){} }
+// A click or a key has to wake the context before a note can be heard. A one-sample buffer counts as playback inside the gesture.
+function uiUnlock(){
+  initAudio();
+  if(!AC) return;
+  try{ if(AC.state!=='running') AC.resume(); }catch(e){}
+  try{ const b=AC.createBuffer(1,1,AC.sampleRate||22050), s=AC.createBufferSource(); s.buffer=b; s.connect(AC.destination); s.start(0); }catch(e){}
+}
+addEventListener('pointerdown',uiUnlock,true);
+addEventListener('keydown',uiUnlock,true);
 
 
 function beep(freq,dur,type,delay){
@@ -13,22 +24,33 @@ function beep(freq,dur,type,delay){
   o.type=type||'square'; o.frequency.value=freq; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.12,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
   o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+dur+0.02);
 }
-// Menu, shop, and casino notes. A pointer or key is a gesture, so the context can start here.
-function uiTap(kind){
-  initAudio();
+// Menu notes are louder and longer than a race beep, and they wait until the context is actually running.
+function uiNote(freq,dur,type,delay){
   if(!AC||muted) return;
-  if(AC.state==='suspended'){ try{ AC.resume(); }catch(e){} }
-  if(kind==='win'){ beep(659,0.06,'square'); beep(880,0.08,'square',0.07); beep(1175,0.16,'square',0.15); }
-  else if(kind==='lose'){ beep(196,0.11,'sawtooth'); beep(146,0.18,'triangle',0.09); }
-  else if(kind==='cash'){ beep(523,0.05,'square'); beep(784,0.1,'square',0.06); }
-  else if(kind==='flip'){ beep(392,0.045,'square'); beep(523,0.045,'square',0.12); beep(392,0.045,'square',0.24); beep(659,0.07,'square',0.42); }
-  else if(kind==='spin'){ beep(330,0.04,'square'); beep(415,0.04,'square',0.09); beep(494,0.045,'square',0.18); beep(587,0.07,'square',0.28); }
-  else if(kind==='chip'){ beep(988,0.03,'square'); beep(1319,0.045,'triangle',0.035); }
-  else if(kind==='open'){ beep(523,0.05,'square'); beep(784,0.09,'square',0.055); }
-  else if(kind==='back'){ beep(440,0.045,'square'); beep(330,0.08,'triangle',0.05); }
-  else if(kind==='no') beep(140,0.18,'sawtooth');
-  else if(kind==='go'){ beep(523,0.04,'square'); beep(784,0.06,'square',0.05); beep(1047,0.1,'square',0.11); }
-  else beep(740,0.04,'square');
+  const o=AC.createOscillator(), g=AC.createGain(), t0=AC.currentTime+(delay||0), d=Math.max(0.08,dur);
+  o.type=type||'square'; o.frequency.value=freq;
+  g.gain.setValueAtTime(0.42,t0); g.gain.setValueAtTime(0.42,t0+d*0.62); g.gain.exponentialRampToValueAtTime(0.0001,t0+d);
+  o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+d+0.03);
+}
+function uiNotes(kind){
+  if(kind==='win'){ uiNote(659,0.12,'square'); uiNote(880,0.14,'square',0.1); uiNote(1175,0.28,'square',0.22); }
+  else if(kind==='lose'){ uiNote(196,0.16,'sawtooth'); uiNote(130,0.28,'triangle',0.12); }
+  else if(kind==='cash'){ uiNote(523,0.1,'square'); uiNote(784,0.2,'square',0.09); }
+  else if(kind==='flip'){ uiNote(392,0.08,'square'); uiNote(523,0.08,'square',0.1); uiNote(392,0.08,'square',0.2); uiNote(784,0.16,'square',0.32); }
+  else if(kind==='spin'){ uiNote(330,0.08,'square'); uiNote(415,0.08,'square',0.08); uiNote(494,0.08,'square',0.16); uiNote(659,0.16,'square',0.26); }
+  else if(kind==='chip'){ uiNote(880,0.09,'square'); uiNote(1319,0.12,'triangle',0.06); }
+  else if(kind==='open'){ uiNote(523,0.12,'square'); uiNote(784,0.22,'square',0.1); }
+  else if(kind==='back'){ uiNote(440,0.1,'square'); uiNote(294,0.18,'triangle',0.08); }
+  else if(kind==='no') uiNote(140,0.28,'sawtooth');
+  else if(kind==='go'){ uiNote(523,0.1,'square'); uiNote(784,0.12,'square',0.09); uiNote(1047,0.22,'square',0.18); }
+  else uiNote(740,0.11,'square');
+}
+function uiTap(kind){
+  uiUnlock();
+  if(!AC||muted) return;
+  const play=()=>{ if(AC&&AC.state==='running') try{ uiNotes(kind); }catch(e){} };
+  if(AC.state==='running'){ play(); return; }
+  try{ const p=AC.resume(); if(p&&p.then) p.then(play); else play(); }catch(e){}
 }
 function sfx(kind){
   if(!AC||muted) return;

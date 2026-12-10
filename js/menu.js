@@ -128,7 +128,7 @@ function buildMenu(){
   refreshMenu();
   addEventListener('resize',()=>{ fitName(); paintBar(); snapFlag(); });
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>refreshMenu());   // text widths change when the fonts arrive
-  addEventListener('pointerdown', e=>{
+  addEventListener('click', e=>{
     if(e.button) return;
     const t=e.target.closest&&e.target.closest('button,.popt,.mbtn,.skact,.thumb,.sarrow,.mpopen,.mpstep,.mpmax,#mrace,#stage');
     if(!t||t.disabled||t.classList.contains('off')||typeof uiTap!=='function') return;
