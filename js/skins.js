@@ -19,6 +19,8 @@ const SKIN_LIST=[
   {id:'cocoa',name:'COCOA',price:1000,limited:1,blurb:'A brown car with a mug on the roof.',hex:'#a56a3a',stripe:'#fff8ee',body:[.55,.32,.16],trim:[.96,.94,.9],dark:[.28,.14,.08],wing:[.95,.93,.88],light:[1,.7,.55],tail:[.85,.3,.2],helm:[.45,.26,.14]},
   {id:'noel',name:'NOEL',price:1400,limited:1,blurb:'A red car piled with presents.',hex:'#14224a',stripe:'#ffd056',body:[.08,.12,.28],trim:[.95,.78,.28],dark:[.04,.06,.12],wing:[.12,.28,.16],light:[1,.25,.28],tail:[.25,.75,.32],glow:[1,.82,.3]}
 ];
+const SKIN_CRATE_COST=250;
+const SKIN_CRATE=['royal','phantom','solar','santa','rudolph','frost','cocoa','pine','noel'];
 const SKIN_GL={};
 function skinById(id){ for(let i=0;i<SKIN_LIST.length;i++) if(SKIN_LIST[i].id===id) return SKIN_LIST[i]; return null; }
 function skinKnown(id){ return !!skinById(String(id||'')); }
@@ -536,15 +538,38 @@ function shopSpinStart(){
   shopPreviews(reduce?0.7:(0.7+(performance.now()-shopT0)/1000*0.85));
 }
 
-let shopView='buy';
+let shopView='buy', shopCrateLast='';
 function shopSay(t){ const el=$('shopstat'); if(el) el.textContent=t||''; }
 function shopOpen(){
   try{ if(typeof casinoClose==='function') casinoClose(); }catch(e){}
   const el=$('shop'); if(!el) return;
-  el.classList.add('show'); shopView='buy'; shopSay(''); shopPaint();
+  el.classList.add('show'); shopView='buy'; shopCrateLast=''; shopSay(''); shopPaint();
 }
-function shopClose(){ shopSpinOn=false; const el=$('shop'); if(el) el.classList.remove('show'); }
-function shopShow(view){ shopView=view==='skins'?'skins':view==='limited'?'limited':'buy'; shopSay(''); shopPaint(); }
+function shopClose(){ shopSpinOn=false; shopCrateLast=''; const el=$('shop'); if(el) el.classList.remove('show'); }
+function shopShow(view){
+  shopView=view==='skins'?'skins':view==='limited'?'limited':view==='crates'?'crates':'buy';
+  if(shopView!=='crates') shopCrateLast='';
+  shopSay(''); shopPaint();
+}
+function shopCrateLeft(){
+  const owned=skinOwnedMap(), left=[];
+  for(let i=0;i<SKIN_CRATE.length;i++){ const s=skinById(SKIN_CRATE[i]); if(s&&!owned[s.id]) left.push(s); }
+  return left;
+}
+function skinCrateRoll(){
+  const left=shopCrateLeft();
+  if(!left.length){ shopSay('You already own every rare skin.'); shopPaint(); return; }
+  if((SAVE.coins|0)<SKIN_CRATE_COST){ shopSay('Not enough coins.'); return; }
+  const s=left[Math.floor(Math.random()*left.length)];
+  if(typeof bankCoins==='function') bankCoins(-SKIN_CRATE_COST);
+  else { SAVE.coins=(SAVE.coins|0)-SKIN_CRATE_COST; try{ saveGame(); }catch(e){} }
+  const m=skinOwnedMap(); m[s.id]=1; SAVE.skins=m;
+  try{ if(typeof saveGame==='function') saveGame(); }catch(e){}
+  try{ if(typeof acctNoteSkins==='function') acctNoteSkins(); }catch(e){}
+  shopCrateLast=s.id;
+  shopSay(s.name+' is yours.');
+  shopPaint();
+}
 function skinBuy(id){
   const s=skinById(id);
   if(!s||!(s.price>0)||skinOwnedMap()[id]) return;
@@ -584,16 +609,50 @@ function shopCard(s, owned, eq){
   d.appendChild(button);
   return d;
 }
+function shopCratePanel(){
+  const left=shopCrateLeft();
+  const d=document.createElement('div'); d.className='skcard';
+  d.innerHTML='<span class="skmeta"><b></b><span></span></span>';
+  d.querySelector('.skmeta b').textContent='RARE CRATE';
+  d.querySelector('.skmeta span').textContent=left.length?'250 coins for one rare car you do not own.':'You already own every rare skin.';
+  const button=document.createElement('button');
+  button.type='button'; button.className='skact'+(left.length?'':' off');
+  button.textContent=left.length?'ROLL 250':'NONE LEFT';
+  if(left.length) button.dataset.act='roll';
+  else button.disabled=true;
+  d.appendChild(button);
+  return d;
+}
+function shopCratePrize(s){
+  const d=document.createElement('div'); d.className='skcard';
+  d.innerHTML='<canvas class="skprev" width="120" height="80" aria-hidden="true"></canvas><span class="skmeta"><b></b><span></span></span>';
+  d.querySelector('canvas').dataset.id=s.id;
+  d.querySelector('.skmeta b').textContent=s.name;
+  d.querySelector('.skmeta span').textContent=s.blurb;
+  const button=document.createElement('button');
+  button.type='button'; button.className='skact off'; button.disabled=true; button.textContent='WON';
+  d.appendChild(button);
+  return d;
+}
 function shopPaint(){
   const list=$('shoplist'); if(!list) return;
   const owned=skinOwnedMap(), eq=skinEquipped();
-  $('shoptit').textContent=shopView==='skins'?'CAR SKINS':shopView==='limited'?'LIMITED SKINS':'SHOP';
+  $('shoptit').textContent=shopView==='skins'?'CAR SKINS':shopView==='limited'?'LIMITED SKINS':shopView==='crates'?'SKIN CRATES':'SHOP';
   const coins=$('shopcoins');
   if(coins) coins.innerHTML='<i class="shopcoin" aria-hidden="true"></i>'+(SAVE.coins|0);
   $('shopbuytab').classList.toggle('on', shopView==='buy');
   $('shopskintab').classList.toggle('on', shopView==='skins');
   $('shoplimtab').classList.toggle('on', shopView==='limited');
+  const crateTab=$('shopcratetab');
+  if(crateTab) crateTab.classList.toggle('on', shopView==='crates');
   list.innerHTML='';
+  if(shopView==='crates'){
+    list.appendChild(shopCratePanel());
+    const won=skinById(shopCrateLast);
+    if(won&&owned[won.id]) list.appendChild(shopCratePrize(won));
+    shopSpinStart();
+    return;
+  }
   const show=shopView==='skins'?SKIN_LIST.filter(s=>owned[s.id]):shopView==='limited'?SKIN_LIST.filter(s=>s.limited):SKIN_LIST.filter(s=>!s.limited);
   if(shopView==='limited'){
     const g=document.createElement('p'); g.className='skgone'; g.textContent='GONE DECEMBER 20TH';
@@ -610,10 +669,12 @@ try{
   $('shopbuytab').addEventListener('click', ()=>shopShow('buy'));
   $('shopskintab').addEventListener('click', ()=>shopShow('skins'));
   $('shoplimtab').addEventListener('click', ()=>shopShow('limited'));
+  $('shopcratetab').addEventListener('click', ()=>shopShow('crates'));
   $('shoplist').addEventListener('click', e=>{
     const b=e.target.closest('button'); if(!b||!b.dataset.act) return;
     if(b.dataset.act==='buy') skinBuy(b.dataset.id);
     else if(b.dataset.act==='equip') skinEquip(b.dataset.id);
+    else if(b.dataset.act==='roll') skinCrateRoll();
   });
   addEventListener('keydown', e=>{
     if(!$('shop').classList.contains('show')) return;

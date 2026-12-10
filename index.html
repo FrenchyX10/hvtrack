@@ -436,6 +436,7 @@
   #shopbar .popt.on{border-color:var(--gold);color:var(--gold)}
   #shopbar #shoplimtab,#shopbar #shoplimtab:hover{color:rgb(255,70,82);transition:background .12s,color .12s;animation:limred 2.4s linear infinite}
   #shopbar #shoplimtab.on,#shopbar #shoplimtab.on:hover{color:rgb(255,70,82);background:rgba(255,40,55,.22)}
+  #shopbar #shopcratetab{flex-basis:calc(var(--u)*250)}
   @keyframes limred{0%{border-color:rgb(140,16,28)}25%{border-color:rgb(255,40,55)}50%{border-color:rgb(255,150,150)}75%{border-color:rgb(190,24,36)}100%{border-color:rgb(140,16,28)}}
   @media (prefers-reduced-motion:reduce){#shopbar #shoplimtab{animation:none;border-color:rgb(255,40,55)}}
   #shoplist{display:flex;flex-direction:column;gap:var(--u8)}
@@ -623,6 +624,7 @@
     <button type="button" id="shopbuytab" class="popt on">SHOP</button>
     <button type="button" id="shopskintab" class="popt">CAR SKINS</button>
     <button type="button" id="shoplimtab" class="popt">LIMITED SKINS</button>
+    <button type="button" id="shopcratetab" class="popt">SKIN CRATES</button>
     <button type="button" id="shopback" class="popt">BACK</button>
   </div>
   <div id="shoplist"></div>
