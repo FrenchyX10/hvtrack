@@ -409,6 +409,9 @@
   #mshop:active,#mcasino:active{filter:brightness(.85)}
   @media (hover:none){#mshop,#mcasino{min-height:44px;height:max(44px,calc(var(--u)*32))}}
   #mmp:active,#macct:active{filter:brightness(.85)}
+  #macct.guest,#macct.guest:hover,#macct.guest:focus{color:rgb(236,108,116);background:#14080c;border-color:rgb(168,40,52);animation:signred 1.2s ease-in-out infinite}
+  #macct.guest:hover,#macct.guest:focus{background:#2a1016;outline:var(--u2) solid #fff;outline-offset:var(--u2)}
+  @keyframes signred{0%,100%{border-color:rgb(132,32,44);color:rgb(226,104,114);box-shadow:0 0 0 rgba(255,48,62,0)}50%{border-color:rgb(232,64,76);color:rgb(255,176,182);box-shadow:0 0 calc(var(--u)*8) rgba(255,56,70,.28)}}
   #mmp .short{display:none}
   body.menu #title{box-sizing:border-box;padding-left:calc(var(--u)*232);padding-right:calc(var(--u)*232)}
   @media (max-width:720px){ #mmp .long{display:none} #mmp .short{display:inline} }
@@ -622,7 +625,7 @@
   .casdie.land:not(.roll),.cascard.land:not(.deal),.cassym.land:not(.spin),#cascoin.land:not(.flip){animation:landpop .28s ease}
   @keyframes landpop{0%{transform:scale(.84)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
   @media (prefers-reduced-motion:reduce){
-    body.menu #title,.thumb.sel,#macctcoin,.scrn.show,.dimmed.show,.scrn.show>.goldh,.olist>.popt,#shop.show .skcard,.casin,.casgame,.caschip,.casdie,.cascard,.cassym,#cascoin{animation:none!important}
+    body.menu #title,.thumb.sel,#macctcoin,#macct.guest,.scrn.show,.dimmed.show,.scrn.show>.goldh,.olist>.popt,#shop.show .skcard,.casin,.casgame,.caschip,.casdie,.cascard,.cassym,#cascoin{animation:none!important}
     .popt:active,.mbtn:active,#mshop:active,#mcasino:active,#mmp:active,#macct:active,.skact:active,.mpstep:active,.mpmax:active,.mpopen:active,#mrace:active,.caschip:active,.casgame:active,.sarrow:active{transform:none!important}
   }
 </style>
@@ -635,7 +638,7 @@
   <div id="iver"></div>
 </div>
 <div id="menu">
-  <button type="button" id="macct"><span id="macctname">CREATE ACCOUNT</span><span id="macctcoins" hidden><i id="macctcoin" aria-hidden="true"></i><b id="macctnum"></b></span></button>
+  <button type="button" id="macct" class="guest"><span id="macctname">CREATE ACCOUNT</span><span id="macctcoins" hidden><i id="macctcoin" aria-hidden="true"></i><b id="macctnum"></b></span></button>
   <h1 id="title">HVTRACK</h1>
   <button type="button" id="mmp"><span class="long">MULTIPLAYER</span><span class="short">MULTI</span></button>
   <div id="mback" class="mbtn" role="button">&larr; BACK</div>

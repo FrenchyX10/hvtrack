@@ -105,6 +105,7 @@ function acctPaint(){
   const num=$('macctnum');
   if(coinEl) coinEl.hidden=!signed;
   if(num) num.textContent=signed?String(SAVE.coins|0):'';
+  b.classList.toggle('guest',!signed);
   b.setAttribute('aria-label', signed?'Account '+acct.user.name+', '+(SAVE.coins|0)+' coins':'Create account');
   acctAdminPaint();
 }
