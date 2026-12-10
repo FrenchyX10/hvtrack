@@ -13,6 +13,23 @@ function beep(freq,dur,type,delay){
   o.type=type||'square'; o.frequency.value=freq; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.12,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
   o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+dur+0.02);
 }
+// Menu, shop, and casino notes. A pointer or key is a gesture, so the context can start here.
+function uiTap(kind){
+  initAudio();
+  if(!AC||muted) return;
+  if(AC.state==='suspended'){ try{ AC.resume(); }catch(e){} }
+  if(kind==='win'){ beep(659,0.06,'square'); beep(880,0.08,'square',0.07); beep(1175,0.16,'square',0.15); }
+  else if(kind==='lose'){ beep(196,0.11,'sawtooth'); beep(146,0.18,'triangle',0.09); }
+  else if(kind==='cash'){ beep(523,0.05,'square'); beep(784,0.1,'square',0.06); }
+  else if(kind==='flip'){ beep(392,0.045,'square'); beep(523,0.045,'square',0.12); beep(392,0.045,'square',0.24); beep(659,0.07,'square',0.42); }
+  else if(kind==='spin'){ beep(330,0.04,'square'); beep(415,0.04,'square',0.09); beep(494,0.045,'square',0.18); beep(587,0.07,'square',0.28); }
+  else if(kind==='chip'){ beep(988,0.03,'square'); beep(1319,0.045,'triangle',0.035); }
+  else if(kind==='open'){ beep(523,0.05,'square'); beep(784,0.09,'square',0.055); }
+  else if(kind==='back'){ beep(440,0.045,'square'); beep(330,0.08,'triangle',0.05); }
+  else if(kind==='no') beep(140,0.18,'sawtooth');
+  else if(kind==='go'){ beep(523,0.04,'square'); beep(784,0.06,'square',0.05); beep(1047,0.1,'square',0.11); }
+  else beep(740,0.04,'square');
+}
 function sfx(kind){
   if(!AC||muted) return;
   const dur={boom:1.3,crash:0.4,splash:0.4,thud:0.25}[kind]||0.3, len=(AC.sampleRate*dur)|0;

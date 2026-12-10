@@ -128,6 +128,15 @@ function buildMenu(){
   refreshMenu();
   addEventListener('resize',()=>{ fitName(); paintBar(); snapFlag(); });
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>refreshMenu());   // text widths change when the fonts arrive
+  addEventListener('pointerdown', e=>{
+    if(e.button) return;
+    const t=e.target.closest&&e.target.closest('button,.popt,.mbtn,.skact,.thumb,.sarrow,.mpopen,.mpstep,.mpmax,#mrace,#stage');
+    if(!t||t.disabled||t.classList.contains('off')||typeof uiTap!=='function') return;
+    if(t.closest('#casino')||t.id==='stage'||t.id==='mrace') return;   // those play their own note when the action actually runs
+    if(t.classList.contains('thumb')&&t.classList.contains('sel')&&!(typeof isTouch==='function'&&isTouch())) return;
+    const open=t.id==='mshop'||t.id==='mcasino'||t.id==='mmp'||t.id==='macct'||t.id==='msettings'||t.id==='mback';
+    uiTap(open?'open':'press');
+  }, true);
 }
 // a mouse wheel or trackpad over `el`: fn(+1 or -1) once per notch, however fine the events are
 function wheelSteps(el,fn){
@@ -266,8 +275,8 @@ function refreshKHint(){
 function refreshIntro(){ const n=beatenCount(); $('iprog').textContent=n?n+' OF '+LEVEL_ORDER.length+' TRACKS CLEARED':''; }
 // the selected track: starts it, or says no
 function startSel(){
-  if(spec>=0){ startLevel(SPECIAL_ORDER[spec]); return; }
-  if(!isLocked(sel)){ startLevel(LEVEL_ORDER[sel]); return; }
+  if(spec>=0){ if(typeof uiTap==='function') uiTap('go'); startLevel(SPECIAL_ORDER[spec]); return; }
+  if(!isLocked(sel)){ if(typeof uiTap==='function') uiTap('go'); startLevel(LEVEL_ORDER[sel]); return; }
   beep(140,0.3,'sawtooth');
   if(!PREFERS_REDUCED&&$('desc').animate) $('desc').animate([0,-6,6,-4,4,0].map(x=>({transform:'translateX('+x+'px)'})),{duration:260});
 }
@@ -350,8 +359,8 @@ function listNav(name,nav,rep){
   if(nav==='up'||nav==='down'){ L.i=L.i<0?(nav==='down'?L.items.length-1:0):clamp(L.i+(nav==='down'?1:-1),0,L.items.length-1); refreshList(name); }      // (stops at both ends; i -1: nothing is focused yet, so this picks the first or the last)
   else if(rep) return;
   else if(nav==='left'||nav==='right'){ if(it.change) it.change(nav==='right'?1:-1); }
-  else if(nav==='confirm'){ if(it&&it.act) it.act(); }
-  else if(nav==='cancel'&&L.cancel) L.cancel();
+  else if(nav==='confirm'){ if(it&&it.act){ if(typeof uiTap==='function') uiTap('press'); it.act(); } }
+  else if(nav==='cancel'&&L.cancel){ if(typeof uiTap==='function') uiTap('back'); L.cancel(); }
 }
 function uiNav(nav,rep,code){
   if($('casino')&&$('casino').classList.contains('show')){

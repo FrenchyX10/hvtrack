@@ -33,6 +33,16 @@ function casResetPlay(){
   cas.phase='idle'; cas.step=0; cas.pot=0; cas.guess=''; cas.pending=0; cas.spinMsg='';
 }
 function casMark(text, show){ return cas.phase==='spin'?'?':(show?text:'-'); }
+function casSnd(kind){ if(typeof uiTap==='function') uiTap(kind); }
+function casMotionOk(){ return !(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches); }
+function casIn(el){
+  if(!el||!casMotionOk()) return;
+  el.classList.remove('casin'); void el.offsetWidth; el.classList.add('casin');
+}
+function casPop(sel){
+  if(!casMotionOk()) return;
+  document.querySelectorAll(sel).forEach(el=>{ el.classList.remove('land'); void el.offsetWidth; el.classList.add('land'); });
+}
 function casPaint(){
   const coins=$('cascoins');
   if(coins) coins.innerHTML='<i class="shopcoin" aria-hidden="true"></i>'+casCoins();
@@ -44,7 +54,12 @@ function casPaint(){
     b.disabled=busy;
   });
   const panels={menu:'casmenu',flip:'casflip',dice:'casdice',cards:'cascards',slots:'casslots'};
-  for(const k in panels){ const el=$(panels[k]); if(el) el.hidden=k!==cas.game; }
+  for(const k in panels){
+    const el=$(panels[k]); if(!el) continue;
+    const on=k===cas.game, was=el.hidden;
+    el.hidden=!on;
+    if(on&&was) casIn(el);
+  }
   document.querySelectorAll('#casmenu .casgame').forEach(b=>{ b.disabled=busy; });
   const coin=$('cascoin');
   if(coin){
@@ -62,20 +77,29 @@ function casPaint(){
     const cash=$('cascash');
     if(cash) cash.textContent='CASH OUT '+cas.pot;
   }
+  const rolling=cas.phase==='spin';
   const da=$('casdiea'), db=$('casdieb');
   if(da&&db){
     da.textContent=casMark(cas.dice?String(cas.dice[0]):'-', !!cas.dice);
     db.textContent=casMark(cas.dice?String(cas.dice[1]):'-', !!cas.dice);
+    da.classList.toggle('roll', rolling&&cas.game==='dice');
+    db.classList.toggle('roll', rolling&&cas.game==='dice');
+    if(rolling){ da.classList.remove('land'); db.classList.remove('land'); }
   }
   const you=$('cascardsyou'), deal=$('cascardsdeal');
   if(you&&deal){
     you.textContent=casMark(cas.you?CAS_RANKS[cas.you-1]:'-', !!cas.you);
     deal.textContent=casMark(cas.deal?CAS_RANKS[cas.deal-1]:'-', !!cas.deal);
+    you.classList.toggle('deal', rolling&&cas.game==='cards');
+    deal.classList.toggle('deal', rolling&&cas.game==='cards');
+    if(rolling){ you.classList.remove('land'); deal.classList.remove('land'); }
   }
   for(let i=0;i<3;i++){
     const el=$('cassym'+i);
     if(!el) continue;
     el.textContent=casMark(cas.reels?CAS_SYMS[cas.reels[i]]:'-', !!cas.reels);
+    el.classList.toggle('spin', rolling&&cas.game==='slots');
+    if(rolling) el.classList.remove('land');
   }
   document.querySelectorAll('#casdice .casacts button,#cascards .casacts button,#casslots .casacts button').forEach(b=>{ b.disabled=busy; });
 }
@@ -84,7 +108,7 @@ function casAnimate(){
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const coin=$('cascoin');
   if(coin){
-    coin.classList.remove('flip');
+    coin.classList.remove('flip','land');
     void coin.offsetWidth;
     if(!reduce) coin.classList.add('flip');
   }
@@ -100,6 +124,7 @@ function casFinishFlip(){
     casResetPlay();
     casSay(side+'You lost '+lost+'.');
     casPaint();
+    casSnd('lose'); casPop('#cascoin');
     return;
   }
   cas.step++;
@@ -108,18 +133,20 @@ function casFinishFlip(){
   if(cas.step>=CAS_PAY.length) casSay(side+'Cash out '+cas.pot+'.');
   else casSay(side+'Cash out '+cas.pot+', or guess again for '+CAS_PAY[cas.step]+'x.');
   casPaint();
+  casSnd(cas.step>=CAS_PAY.length?'win':'cash'); casPop('#cascoin');
 }
 function casGuess(side){
   if(cas.game!=='flip'||cas.phase==='flip') return;
   if(cas.phase==='choose'&&cas.step>=CAS_PAY.length) return;
   if(cas.phase!=='choose'){
-    if(casCoins()<cas.wager){ casSay('Not enough coins.'); casPaint(); return; }
+    if(casCoins()<cas.wager){ casSay('Not enough coins.'); casPaint(); casSnd('no'); return; }
     if(typeof bankCoins==='function') bankCoins(-cas.wager);
   }
   cas.phase='flip';
   cas.guess=side;
   cas.face=Math.random()<CAS_WIN?side:(side==='h'?'t':'h');
   casSay('Flipping...');
+  casSnd('flip');
   casPaint();
   casAnimate();
 }
@@ -129,10 +156,11 @@ function casCash(){
   casResetPlay();
   casSay(paid<want?('Coin limit. Paid '+paid+'.'):('Cashed out '+paid+'.'));
   casPaint();
+  casSnd('win');
 }
 function casTake(){
   if(cas.phase!=='idle') return false;
-  if(casCoins()<cas.wager){ casSay('Not enough coins.'); casPaint(); return false; }
+  if(casCoins()<cas.wager){ casSay('Not enough coins.'); casPaint(); casSnd('no'); return false; }
   if(typeof bankCoins==='function') bankCoins(-cas.wager);
   return true;
 }
@@ -153,9 +181,14 @@ function casFinishSpin(){
   const paid=want?casCredit(want):0;
   casSay(want&&paid<want?('Coin limit. Paid '+paid+'.'):msg);
   casPaint();
+  if(!want) casSnd('lose');
+  else if(msg.indexOf('Tie')>=0) casSnd('cash');
+  else casSnd('win');
+  casPop(cas.game==='dice'?'.casdie':cas.game==='cards'?'.cascard':'.cassym');
 }
 function casDice(pick){
   if(cas.game!=='dice'||!casTake()) return;
+  casSnd('spin');
   const a=1+Math.floor(Math.random()*6), b=1+Math.floor(Math.random()*6), sum=a+b;
   const hit=pick==='seven'?sum===7:pick==='under'?sum<7:sum>7;
   const pay=hit?casMul(cas.wager, pick==='seven'?CAS_DICE_SEVEN:CAS_DICE_SIDE):0;
@@ -164,6 +197,7 @@ function casDice(pick){
 }
 function casCards(){
   if(cas.game!=='cards'||!casTake()) return;
+  casSnd('spin');
   const you=1+Math.floor(Math.random()*13), deal=1+Math.floor(Math.random()*13);
   let pay=0, msg='You '+CAS_RANKS[you-1]+', dealer '+CAS_RANKS[deal-1]+'. ';
   if(you>deal){ pay=casMul(cas.wager, CAS_CARD); msg+='Paid '+pay+'.'; }
@@ -174,6 +208,7 @@ function casCards(){
 }
 function casSlots(){
   if(cas.game!=='slots'||!casTake()) return;
+  casSnd('spin');
   const r=[0,1,2].map(()=>Math.floor(Math.random()*5));
   const same=r[0]===r[1]&&r[1]===r[2];
   const pair=!same&&(r[0]===r[1]||r[0]===r[2]||r[1]===r[2]);
@@ -191,21 +226,26 @@ function casSettle(){
     cas.pending=0; cas.spinMsg=''; cas.phase='idle';
     const paid=want?casCredit(want):0;
     casNoteMenu(want&&paid<want?('Coin limit. Paid '+paid+'.'):msg);
+    if(!want) casSnd('lose');
+    else if(msg.indexOf('Tie')>=0) casSnd('cash');
+    else casSnd('win');
     return;
   }
+  let lostFlip=false;
   if(cas.phase==='flip'){
     const lost=cas.wager;
     if(cas.face===cas.guess){
       cas.step++;
       cas.pot=casPayout(cas.wager, cas.step);
       cas.phase='choose';
-    } else { casResetPlay(); casNoteMenu('You lost '+lost+'.'); }
+    } else { casResetPlay(); casNoteMenu('You lost '+lost+'.'); lostFlip=true; }
   }
   if(cas.phase==='choose'&&cas.pot>0){
     const want=cas.pot, paid=casCredit(want);
     casResetPlay();
     casNoteMenu(paid<want?('Coin limit. Paid '+paid+'.'):('Cashed out '+paid+'.'));
-  }
+    casSnd('win');
+  } else if(lostFlip) casSnd('lose');
 }
 function casinoClose(){
   casSettle();
@@ -217,6 +257,7 @@ function casinoClose(){
   if(coin) coin.classList.remove('flip');
 }
 function casBack(){
+  casSnd('back');
   if(cas.game!=='menu'){
     if(cas.phase==='idle') casNoteMenu('');
     casSettle();
@@ -234,6 +275,7 @@ function casOpenGame(name){
   else if(name==='dice') casSay('Under, over, or seven.');
   else if(name==='cards') casSay('Deal a card against the dealer.');
   else casSay('Spin the reels.');
+  casSnd('open');
   casPaint();
 }
 function casinoOpen(){
@@ -279,6 +321,8 @@ try{
     const n=Number(b.dataset.wager);
     if(CAS_WAGERS.indexOf(n)<0) return;
     cas.wager=n;
+    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    casSnd('chip');
     casPaint();
   });
   addEventListener('keydown', e=>{

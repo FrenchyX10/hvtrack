@@ -555,8 +555,9 @@
   .caschip[data-wager="500"]{background:radial-gradient(circle at 35% 32%,#4a4a4a,#161616 55%,#000)}
   .caschip[data-wager="1000"]{background:radial-gradient(circle at 35% 32%,#fff6a0,#ffd400 48%,#c68600);color:#3a2200}
   #cascoin{width:calc(var(--u)*92);height:calc(var(--u)*92);margin:var(--u6) auto;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#fff6a0,#ffd400 46%,#c68600 78%);box-shadow:inset 0 0 0 calc(var(--u)*5) #a86b00,inset 0 0 0 calc(var(--u)*8) rgba(255,246,160,.45);font-family:var(--display);font-size:calc(var(--u)*40);color:#3a2200;letter-spacing:0}
-  #cascoin.flip{animation:casflip .72s linear}
+  #cascoin.flip{animation:casflip .72s linear,coinglow .72s ease-in-out}
   @keyframes casflip{0%{transform:scaleX(1)}12%{transform:scaleX(.08)}25%{transform:scaleX(1)}37%{transform:scaleX(.08)}50%{transform:scaleX(1)}62%{transform:scaleX(.08)}75%{transform:scaleX(1)}87%{transform:scaleX(.08)}100%{transform:scaleX(1)}}
+  @keyframes coinglow{0%,100%{filter:none}50%{filter:brightness(1.45)}}
   @media (prefers-reduced-motion:reduce){#cascoin.flip{animation:none}}
   .casstat{min-height:calc(var(--u)*36);margin:var(--u6) 0;text-align:center;color:#ffd400;font-size:calc(var(--u)*14);font-weight:700;line-height:1.3}
   #casmenustat:empty{display:none;min-height:0;margin:0}
@@ -580,6 +581,49 @@
   .cassym{width:calc(var(--u)*108);min-height:calc(var(--u)*72);background:#0c1330;color:var(--gold);border:var(--u2) solid var(--gold);font-size:calc(var(--u)*13);letter-spacing:0;text-align:center;padding:var(--u4) var(--u2)}
   .casnote{margin:var(--u8) 0 0;text-align:center;color:var(--dim);font-size:calc(var(--u)*12);font-weight:700;line-height:1.35}
   #casback{position:sticky;bottom:0;z-index:2;min-height:48px;margin-top:var(--u8)}
+  /* motion for the track menu, the screens, and the casino. prefers-reduced-motion drops it. */
+  body.menu #title{animation:titleglow 2.8s ease-in-out infinite}
+  @keyframes titleglow{0%,100%{filter:drop-shadow(var(--u2) var(--u2) 0 #a00)}50%{filter:drop-shadow(var(--u2) var(--u2) 0 #a00) drop-shadow(0 0 calc(var(--u)*12) rgba(255,212,0,.7))}}
+  .thumb.sel{animation:thumbsel 1.5s ease-in-out infinite}
+  @keyframes thumbsel{0%,100%{box-shadow:0 0 calc(var(--u)*8) rgba(255,212,0,.4)}50%{box-shadow:0 0 calc(var(--u)*18) rgba(255,212,0,.85)}}
+  #grid.away .thumb.sel,#special.away .thumb.sel{animation:none}
+  #macctcoin{animation:coinwob 2.2s ease-in-out infinite}
+  @keyframes coinwob{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.2)}}
+  .scrn.show,.dimmed.show{animation:scrnin .26s ease-out}
+  @keyframes scrnin{from{opacity:0}to{opacity:1}}
+  .scrn.show>.goldh{animation:titlein .4s cubic-bezier(.16,1,.3,1)}
+  @keyframes titlein{from{opacity:0;transform:translateY(calc(var(--u)*-12))}to{opacity:1;transform:none}}
+  .scrn.show .olist>.popt,.dimmed.show .olist>.popt{animation:btnin .32s cubic-bezier(.16,1,.3,1) backwards}
+  .scrn.show .olist>.popt:nth-child(2),.dimmed.show .olist>.popt:nth-child(2){animation-delay:.04s}
+  .scrn.show .olist>.popt:nth-child(3),.dimmed.show .olist>.popt:nth-child(3){animation-delay:.08s}
+  .scrn.show .olist>.popt:nth-child(4),.dimmed.show .olist>.popt:nth-child(4){animation-delay:.12s}
+  .scrn.show .olist>.popt:nth-child(5),.dimmed.show .olist>.popt:nth-child(5){animation-delay:.16s}
+  .scrn.show .olist>.popt:nth-child(n+6),.dimmed.show .olist>.popt:nth-child(n+6){animation-delay:.2s}
+  @keyframes btnin{from{opacity:0;transform:translateY(calc(var(--u)*8))}to{opacity:1;transform:none}}
+  #shop.show .skcard{animation:btnin .3s cubic-bezier(.16,1,.3,1) backwards}
+  .popt{transition:transform .08s ease,border-color .12s,background .12s,color .12s}
+  .mbtn,#mshop,#mcasino,#mmp,#macct,.skact,.mpstep,.mpmax,.mpopen,#mrace,.caschip,.sarrow{transition:transform .08s ease,filter .08s,border-color .12s,background .12s,color .12s,box-shadow .12s}
+  .popt:active:not(.off):not(:disabled),.mbtn:active,#mshop:active,#mcasino:active,#mmp:active,#macct:active,.skact:active:not(.off):not(:disabled),.mpstep:active,.mpmax:active,.mpopen:active,#mrace:active:not(.locked),.caschip:active:not(:disabled),.casgame:active:not(:disabled),.sarrow.on:active{transform:scale(.96)}
+  .casin{animation:panelin .28s cubic-bezier(.16,1,.3,1)}
+  @keyframes panelin{from{opacity:0;transform:translateY(calc(var(--u)*10))}to{opacity:1;transform:none}}
+  .casin .casgame{animation:btnin .32s cubic-bezier(.16,1,.3,1) backwards}
+  .casin .casgame:nth-child(2){animation-delay:.05s}
+  .casin .casgame:nth-child(3){animation-delay:.1s}
+  .casin .casgame:nth-child(4){animation-delay:.15s}
+  .caschip.pop{animation:chippop .22s ease}
+  @keyframes chippop{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+  .casdie.roll{animation:dieroll .72s linear}
+  @keyframes dieroll{0%{transform:rotate(-10deg) scale(.92)}25%{transform:rotate(14deg) scale(1.06)}50%{transform:rotate(-12deg) scale(.95)}75%{transform:rotate(8deg) scale(1.04)}100%{transform:rotate(0) scale(1)}}
+  .cascard.deal{animation:cardflip .72s ease}
+  @keyframes cardflip{0%{transform:rotateY(0) scale(.94)}40%{transform:rotateY(88deg) scale(1.02)}100%{transform:rotateY(0) scale(1)}}
+  .cassym.spin{animation:symroll .72s linear}
+  @keyframes symroll{0%{transform:translateY(0);opacity:1}20%{transform:translateY(calc(var(--u)*-8));opacity:.35}45%{transform:translateY(calc(var(--u)*6));opacity:.75}70%{transform:translateY(calc(var(--u)*-4));opacity:.45}100%{transform:translateY(0);opacity:1}}
+  .casdie.land:not(.roll),.cascard.land:not(.deal),.cassym.land:not(.spin),#cascoin.land:not(.flip){animation:landpop .28s ease}
+  @keyframes landpop{0%{transform:scale(.84)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){
+    body.menu #title,.thumb.sel,#macctcoin,.scrn.show,.dimmed.show,.scrn.show>.goldh,.olist>.popt,#shop.show .skcard,.casin,.casgame,.caschip,.casdie,.cascard,.cassym,#cascoin{animation:none!important}
+    .popt:active,.mbtn:active,#mshop:active,#mcasino:active,#mmp:active,#macct:active,.skact:active,.mpstep:active,.mpmax:active,.mpopen:active,#mrace:active,.caschip:active,.casgame:active,.sarrow:active{transform:none!important}
+  }
 </style>
 </head>
 <body>
