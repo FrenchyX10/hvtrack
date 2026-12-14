@@ -937,7 +937,7 @@ function shopOpen(){
 }
 function shopClose(){ shopSpinOn=false; shopCrateLast=''; shopCrateWhich=''; shopCrateHalt(); const el=$('shop'); if(el) el.classList.remove('show'); }
 function shopShow(view){
-  shopView=view==='skins'?'skins':view==='limited'?'limited':view==='crates'?'crates':'buy';
+  shopView=view==='skins'?'skins':view==='limited'?'limited':view==='crates'?'crates':view==='index'?'index':'buy';
   if(shopView!=='crates'){ shopCrateLast=''; shopCrateWhich=''; shopCrateHalt(); }
   shopSay(''); shopPaint();
 }
@@ -1122,10 +1122,31 @@ function shopCratePanel(def){
   d.appendChild(button);
   return d;
 }
+function skinIndexWhere(s){
+  if(!s) return '';
+  if(s.limited) return 'Limited · '+s.price+' coins';
+  if(s.crate) return (SKIN_LEGEND.indexOf(s.id)>=0?'Legendary crate':'Rare crate');
+  if(!(s.price>0)) return 'Starter';
+  return 'Shop · '+s.price+' coins';
+}
+function shopIndexCard(s, owned){
+  const d=document.createElement('div'); d.className='skcard';
+  d.innerHTML='<canvas class="skprev" width="120" height="80" data-id="'+s.id+'" aria-hidden="true"></canvas><span class="skmeta"><b></b><i class="skrarity"></i><span></span></span>';
+  d.querySelector('.skmeta b').textContent=s.name;
+  const tag=d.querySelector('.skrarity');
+  tag.textContent=skinRarityName(s);
+  tag.className='skrarity '+(s.rarity||'common');
+  d.querySelector('.skmeta span').textContent=skinIndexWhere(s)+'. '+s.blurb;
+  const button=document.createElement('button');
+  button.type='button'; button.className='skact off'; button.disabled=true;
+  button.textContent=owned?'OWNED':'NOT OWNED';
+  d.appendChild(button);
+  return d;
+}
 function shopPaint(){
   const list=$('shoplist'); if(!list) return;
   const owned=skinOwnedMap(), eq=skinEquipped();
-  $('shoptit').textContent=shopView==='skins'?'CAR SKINS':shopView==='limited'?'LIMITED SKINS':shopView==='crates'?'SKIN CRATES':'SHOP';
+  $('shoptit').textContent=shopView==='skins'?'CAR SKINS':shopView==='limited'?'LIMITED SKINS':shopView==='crates'?'SKIN CRATES':shopView==='index'?'CAR INDEX':'SHOP';
   const coins=$('shopcoins');
   if(coins) coins.innerHTML='<i class="shopcoin" aria-hidden="true"></i>'+(SAVE.coins|0);
   $('shopbuytab').classList.toggle('on', shopView==='buy');
@@ -1133,7 +1154,23 @@ function shopPaint(){
   $('shoplimtab').classList.toggle('on', shopView==='limited');
   const crateTab=$('shopcratetab');
   if(crateTab) crateTab.classList.toggle('on', shopView==='crates');
+  const indexTab=$('shopindextab');
+  if(indexTab) indexTab.classList.toggle('on', shopView==='index');
   list.innerHTML='';
+  if(shopView==='index'){
+    const rank=['mythic','legendary','epic','rare','uncommon','common'];
+    for(let i=0;i<rank.length;i++){
+      const r=rank[i], cars=SKIN_LIST.filter(s=>(s.rarity||'common')===r);
+      if(!cars.length) continue;
+      const h=document.createElement('p');
+      h.className='skindexh '+r;
+      h.textContent=(SKIN_RARITY[r]?SKIN_RARITY[r].name:r.toUpperCase())+' · '+cars.length;
+      list.appendChild(h);
+      for(let k=0;k<cars.length;k++) list.appendChild(shopIndexCard(cars[k], !!owned[cars[k].id]));
+    }
+    shopSpinStart();
+    return;
+  }
   if(shopView==='crates'){
     list.appendChild(shopCratePanel(skinCrateBy('rare')));
     list.appendChild(shopCratePanel(skinCrateBy('legend')));
@@ -1157,6 +1194,8 @@ try{
   $('shopskintab').addEventListener('click', ()=>shopShow('skins'));
   $('shoplimtab').addEventListener('click', ()=>shopShow('limited'));
   $('shopcratetab').addEventListener('click', ()=>shopShow('crates'));
+  const indexTab=$('shopindextab');
+  if(indexTab) indexTab.addEventListener('click', ()=>shopShow('index'));
   $('shoplist').addEventListener('click', e=>{
     const b=e.target.closest('button'); if(!b||!b.dataset.act) return;
     if(b.dataset.act==='buy') skinBuy(b.dataset.id);
