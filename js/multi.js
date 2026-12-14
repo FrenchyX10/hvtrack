@@ -11,7 +11,7 @@ const mp={phase:'off',role:'',goAt:0,slot:0,max:4,mapIndex:0,code:'',name:'',sho
   roster:[],conns:new Map(),remotes:new Map(),tags:[]};
 
 function mpRacing(){ return mp.phase==='race'||mp.phase==='podium'; }
-function mpIsNitroName(n){ return String(n||'').toUpperCase()==='2NUGGET2'; }
+function mpIsNitroName(n){ return String(n||'').toUpperCase()==='7BONKER11'; }
 function mpIsF80(n){ return String(n||'').toUpperCase()==='F80'; }
 function mpIsSecret(n){ return mpIsNitroName(n)||mpIsF80(n); }
 function mpInfiniteNitro(){ return mpRacing()&&mpIsNitroName(mp.name); }
