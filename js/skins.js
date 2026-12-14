@@ -29,16 +29,16 @@ const SKIN_LIST=[
   {id:'owl',name:'OWL',price:0,crate:1,rarity:'epic',blurb:'A round night car with big eyes.',hex:'#3a2a62',stripe:'#f0e6c8',body:[.28,.18,.42],trim:[.55,.42,.7],dark:[.1,.08,.16],wing:[.92,.86,.74],light:[1,.9,.4],tail:[.85,.55,.15]},
   {id:'baron',name:'BARON',price:0,crate:1,rarity:'epic',blurb:'A black wedge with a gold crest.',hex:'#14141c',stripe:'#e6b84a',body:[.08,.08,.1],trim:[.9,.72,.28],dark:[.04,.04,.06],wing:[.85,.2,.16],light:[1,.86,.4],tail:[.7,.08,.1]},
   {id:'bubble',name:'BUBBLE',price:0,crate:1,rarity:'rare',blurb:'A pink car covered in bubbles.',hex:'#f28cba',stripe:'#fff4f8',body:[.95,.55,.75],trim:[.98,.9,.96],dark:[.55,.25,.4],wing:[.6,.9,1],light:[1,.95,1],tail:[.7,.9,.75]},
-  {id:'pebble',name:'PEBBLE',price:0,crate:1,rarity:'uncommon',blurb:'A grey cart piled with round stones.',hex:'#8a8478',stripe:'#6fbf7a',body:[.48,.46,.42],trim:[.62,.6,.55],dark:[.22,.2,.18],wing:[.35,.55,.32],light:[.85,.9,.7],tail:[.4,.7,.45]},
-  {id:'ferry',name:'FERRY',price:0,crate:1,rarity:'uncommon',blurb:'A flat boat with a white cabin.',hex:'#d7e2ea',stripe:'#e07020',body:[.78,.84,.9],trim:[.95,.96,.98],dark:[.2,.28,.36],wing:[.9,.45,.12],light:[.7,.9,1],tail:[.9,.4,.12]},
-  {id:'lantern',name:'LANTERN',price:0,crate:1,rarity:'uncommon',blurb:'A low sled with a tall glowing lamp.',hex:'#e39a22',stripe:'#2a2118',body:[.82,.52,.12],trim:[.35,.24,.14],dark:[.16,.1,.06],wing:[1,.82,.35],light:[1,.75,.25],tail:[.9,.4,.08],glow:[1,.7,.2]},
-  {id:'orchid',name:'ORCHID',price:0,crate:1,rarity:'rare',blurb:'A low car blooming with petals.',hex:'#c44ec8',stripe:'#f3c6ef',body:[.72,.28,.74],trim:[.92,.7,.9],dark:[.28,.08,.3],wing:[.95,.85,.96],light:[1,.6,.95],tail:[.8,.2,.7]},
-  {id:'glacier',name:'GLACIER',price:0,crate:1,rarity:'rare',blurb:'A pale slab with a cliff of ice.',hex:'#c5e7f4',stripe:'#6eb6d6',body:[.78,.9,.96],trim:[.55,.78,.88],dark:[.25,.4,.5],wing:[.85,.95,1],light:[.7,.95,1],tail:[.4,.7,.9]},
-  {id:'relay',name:'RELAY',price:0,crate:1,rarity:'rare',blurb:'A radio van with a dish and a mast.',hex:'#3d6ea8',stripe:'#f2f4f6',body:[.22,.4,.62],trim:[.9,.92,.94],dark:[.08,.12,.18],wing:[.75,.8,.85],light:[.45,.85,1],tail:[.2,.55,.9]},
-  {id:'eclipse',name:'ECLIPSE',price:0,crate:1,rarity:'legendary',blurb:'A black disc with a gold corona.',hex:'#140e22',stripe:'#ffd056',body:[.08,.06,.12],trim:[.95,.78,.28],dark:[.04,.03,.08],wing:[1,.85,.4],light:[1,.9,.55],tail:[.7,.4,1],glow:[1,.8,.3]},
-  {id:'phoenix',name:'PHOENIX',price:0,crate:1,rarity:'legendary',blurb:'A bird car with a flame tail.',hex:'#ff5a12',stripe:'#ffd24a',body:[.95,.28,.06],trim:[1,.72,.12],dark:[.28,.08,.04],wing:[1,.45,.08],light:[1,.85,.3],tail:[1,.25,.05],glow:[1,.5,.1]},
-  {id:'nebula',name:'NEBULA',price:0,crate:1,rarity:'mythic',blurb:'A cloud of purple, pink, and cyan.',hex:'#7a3cff',stripe:'#ff5ad8',body:[.42,.18,.95],trim:[1,.3,.75],dark:[.1,.04,.22],wing:[.35,.9,1],light:[.7,.4,1],tail:[1,.35,.8],glow:[.45,.85,1]},
-  {id:'nova',name:'NOVA',price:0,crate:1,rarity:'mythic',blurb:'A white star with gold spikes.',hex:'#fff6d2',stripe:'#ffd056',body:[1,.96,.82],trim:[1,.82,.28],dark:[.45,.32,.08],wing:[1,.9,.5],light:[1,.95,.7],tail:[1,.6,.15],glow:[1,.9,.4]}
+  {id:'pebble',name:'PEBBLE',price:0,crate:1,rarity:'uncommon',blurb:'A cairn of stones with a glowing crystal.',hex:'#8a8478',stripe:'#6fbf7a',body:[.48,.46,.42],trim:[.62,.6,.55],dark:[.22,.2,.18],wing:[.35,.55,.32],light:[.85,.9,.7],tail:[.4,.7,.45]},
+  {id:'ferry',name:'FERRY',price:0,crate:1,rarity:'uncommon',blurb:'A ferry with a cabin, stack, and life ring.',hex:'#d7e2ea',stripe:'#e07020',body:[.78,.84,.9],trim:[.95,.96,.98],dark:[.2,.28,.36],wing:[.9,.45,.12],light:[.7,.9,1],tail:[.9,.4,.12]},
+  {id:'lantern',name:'LANTERN',price:0,crate:1,rarity:'uncommon',blurb:'A sled carrying a blazing lantern.',hex:'#e39a22',stripe:'#2a2118',body:[.82,.52,.12],trim:[.35,.24,.14],dark:[.16,.1,.06],wing:[1,.82,.35],light:[1,.75,.25],tail:[.9,.4,.08],glow:[1,.7,.2]},
+  {id:'orchid',name:'ORCHID',price:0,crate:1,rarity:'rare',blurb:'A full bloom riding on a dark stem.',hex:'#c44ec8',stripe:'#f3c6ef',body:[.72,.28,.74],trim:[.92,.7,.9],dark:[.28,.08,.3],wing:[.95,.85,.96],light:[1,.6,.95],tail:[.8,.2,.7]},
+  {id:'glacier',name:'GLACIER',price:0,crate:1,rarity:'rare',blurb:'A cliff of ice split by a blue crevasse.',hex:'#c5e7f4',stripe:'#6eb6d6',body:[.78,.9,.96],trim:[.55,.78,.88],dark:[.25,.4,.5],wing:[.85,.95,1],light:[.7,.95,1],tail:[.4,.7,.9]},
+  {id:'relay',name:'RELAY',price:0,crate:1,rarity:'rare',blurb:'A radio van with a dish, mast, and screen.',hex:'#3d6ea8',stripe:'#f2f4f6',body:[.22,.4,.62],trim:[.9,.92,.94],dark:[.08,.12,.18],wing:[.75,.8,.85],light:[.45,.85,1],tail:[.2,.55,.9]},
+  {id:'eclipse',name:'ECLIPSE',price:0,crate:1,rarity:'legendary',blurb:'A black moon biting a gold sun.',hex:'#140e22',stripe:'#ffd056',body:[.08,.06,.12],trim:[.95,.78,.28],dark:[.04,.03,.08],wing:[1,.85,.4],light:[1,.9,.55],tail:[.7,.4,1],glow:[1,.8,.3]},
+  {id:'phoenix',name:'PHOENIX',price:0,crate:1,rarity:'legendary',blurb:'A firebird with a long flame tail.',hex:'#ff5a12',stripe:'#ffd24a',body:[.95,.28,.06],trim:[1,.72,.12],dark:[.28,.08,.04],wing:[1,.45,.08],light:[1,.85,.3],tail:[1,.25,.05],glow:[1,.5,.1]},
+  {id:'nebula',name:'NEBULA',price:0,crate:1,rarity:'mythic',blurb:'A cloud of colored gas, dust, and stars.',hex:'#7a3cff',stripe:'#ff5ad8',body:[.42,.18,.95],trim:[1,.3,.75],dark:[.1,.04,.22],wing:[.35,.9,1],light:[.7,.4,1],tail:[1,.35,.8],glow:[.45,.85,1]},
+  {id:'nova',name:'NOVA',price:0,crate:1,rarity:'mythic',blurb:'A black hole with a bright disk and jets.',hex:'#09070f',stripe:'#ff9a3c',body:[.03,.02,.05],trim:[1,.55,.12],dark:[.01,.01,.02],wing:[1,.85,.55],light:[.7,.9,1],tail:[.85,.12,.08],glow:[1,.75,.4]}
 ];
 const SKIN_CRATE_COST=250;
 const SKIN_CRATE=['comet','viper','shark','hornet','pixel','drift','meteor','owl','baron','bubble'];
@@ -627,146 +627,284 @@ function skinBubble(m){
 }
 function skinPebble(m){
   skinAxles(m);
-  const g=[.55,.52,.48], d=[.32,.3,.28], moss=[.35,.62,.34];
-  m.box(0,.58,.05,1.15,.22,2.2,d);
-  skinCylY(m,-.15,.95,-.15,.38,.42,7,g);
-  skinCylY(m,.28,.92,.35,.28,.32,6,d);
-  skinCylY(m,0,1.28,-.05,.26,.3,6,g);
-  m.box(0,.7,.05,.2,.06,1.6,moss);
+  const stone=[.62,.58,.52], pale=[.84,.8,.72], dark=[.28,.25,.22], moss=[.22,.62,.28], crystal=[.2,.95,.82];
+  m.box(0,.54,.08,.9,.14,2.05,dark);
+  m.box(0,.64,.12,.62,.08,1.35,[.38,.35,.31]);
+  skinCylY(m,-.1,.92,-.22,.42,.36,8,stone);
+  skinCylY(m,.26,.88,.34,.3,.3,7,dark);
+  skinCylY(m,-.26,.9,.4,.24,.26,7,pale);
+  skinCylY(m,.04,1.22,-.12,.32,.34,8,stone);
+  skinCylY(m,-.12,1.52,-.02,.22,.3,7,pale);
+  skinCylY(m,.18,1.4,.18,.14,.18,6,dark);
+  skinCylY(m,-.16,.7,.84,.1,.12,6,stone);
+  skinCylY(m,.12,.68,.98,.08,.1,5,pale);
+  m.box(-.1,1.12,-.2,.32,.05,.22,moss);
+  m.box(-.12,1.66,-.02,.16,.04,.12,moss);
+  m.cone(.06,1.2,-.08,.11,.62,5,crystal);
   m.em=true;
-  m.box(-.28,.66,1.25,.16,.08,.06,[.9,.92,.7]);
-  m.box(.28,.66,1.25,.16,.08,.06,[.9,.92,.7]);
+  m.cone(.06,1.42,-.08,.05,.46,4,[.65,1,.95]);
+  m.box(.06,1.86,-.08,.07,.07,.07,[.9,1,.98]);
+  m.box(-.12,1.62,.02,.05,.05,.05,[.8,1,.95]);
+  m.box(-.2,.62,1.26,.14,.07,.05,[1,.96,.7]);
+  m.box(.2,.62,1.26,.14,.07,.05,[1,.96,.7]);
   m.em=false;
 }
 function skinFerry(m){
   skinAxles(m);
-  const h=[.72,.8,.86], w=[.95,.96,.98], o=[.86,.4,.12], d=[.18,.26,.34];
-  m.box(0,.58,0,1.55,.18,2.5,h);
-  m.box(0,.5,.1,1.7,.1,2.2,d);
-  m.box(0,1.05,-.35,.7,.55,.9,w);
-  m.box(0,1.4,-.35,.55,.16,.7,h);
-  skinCylY(m,.55,.95,.7,.18,.1,8,o);
+  const hull=[.86,.91,.96], keel=[.12,.22,.34], cabin=[.98,.99,1], orange=[1,.42,.08], stack=[.28,.16,.12], red=[.86,.12,.1];
+  m.box(0,.5,.02,1.22,.16,2.55,hull);
+  m.box(0,.4,.04,1.0,.08,2.2,keel);
+  m.box(0,.58,.08,1.16,.045,2.15,orange);
+  m.box(0,.64,1.15,.7,.18,.48,hull);
+  m.box(0,.96,-.35,.82,.56,1.15,cabin);
+  m.box(0,1.28,-.35,.66,.12,.9,[.2,.45,.7]);
+  m.box(0,1.0,-.35,.7,.28,.08,[.08,.16,.28]);
+  m.box(0,1.38,-1.0,.22,.58,.22,stack);
+  skinCylY(m,0,1.76,-1.0,.18,.16,7,[.45,.45,.5]);
+  skinCylY(m,0,1.9,-1.0,.12,.12,6,[.7,.7,.74]);
+  skinCylY(m,.42,.92,.55,.18,.08,8,orange);
+  skinCylY(m,.42,.92,.55,.09,.09,6,cabin);
+  m.box(-.48,.78,.2,.05,.32,.05,cabin);
+  m.box(.48,.78,.2,.05,.32,.05,cabin);
+  m.box(-.48,.78,-.9,.05,.32,.05,cabin);
+  m.box(.48,.78,-.9,.05,.32,.05,cabin);
+  m.box(0,.96,.2,1.0,.045,.045,orange);
+  m.box(0,.96,-.9,1.0,.045,.045,orange);
+  m.box(.02,1.62,-.15,.04,.42,.04,stack);
+  m.box(.12,1.78,-.15,.2,.12,.04,red);
   m.em=true;
-  m.box(-.3,.72,1.35,.18,.08,.06,[.7,.9,1]);
-  m.box(.3,.72,1.35,.18,.08,.06,[.7,.9,1]);
-  m.box(0,.62,-1.35,.5,.06,.06,o);
+  m.box(0,1.02,-.3,.55,.16,.05,[.45,.9,1]);
+  m.box(-.42,.98,-.62,.04,.1,.1,[.7,.95,1]);
+  m.box(-.42,.98,-.28,.04,.1,.1,[.7,.95,1]);
+  m.box(-.42,.98,.05,.04,.1,.1,[1,.85,.4]);
+  m.box(.42,.98,-.62,.04,.1,.1,[.7,.95,1]);
+  m.box(.42,.98,-.28,.04,.1,.1,[1,.55,.35]);
+  m.box(.42,.98,.05,.04,.1,.1,[.7,.95,1]);
+  m.box(-.22,.58,1.42,.16,.06,.05,[.8,1,1]);
+  m.box(.22,.58,1.42,.16,.06,.05,[.8,1,1]);
+  m.box(0,.48,-1.38,.5,.045,.045,orange);
   m.em=false;
 }
 function skinLantern(m){
   skinAxles(m);
-  const wood=[.4,.26,.12], glow=[1,.72,.22], k=[.12,.08,.05];
-  m.box(0,.56,0,1.05,.16,2.15,wood);
-  m.box(0,1.15,-.05,.1,.9,.1,k);
-  m.box(0,1.7,-.05,.42,.42,.42,glow);
-  m.box(0,1.98,-.05,.28,.12,.28,k);
+  const wood=[.42,.24,.1], brass=[.92,.68,.2], glow=[1,.62,.08], hot=[1,.95,.55], k=[.06,.04,.02];
+  m.box(0,.52,0,1.0,.12,2.15,wood);
+  m.box(0,.62,.12,.78,.07,1.25,brass);
+  m.box(0,1.28,-.02,.09,1.2,.09,k);
+  m.box(0,1.95,-.02,.58,.08,.58,k);
+  m.box(0,1.58,-.02,.5,.58,.5,brass);
+  m.box(0,2.12,-.02,.28,.14,.28,k);
+  m.cone(0,2.2,-.02,.12,.28,5,brass);
+  m.box(0,1.15,-.85,.07,.55,.07,k);
+  m.box(0,1.48,-.85,.26,.3,.26,brass);
+  m.box(0,1.66,-.85,.18,.07,.18,k);
   m.em=true;
-  m.box(0,1.7,-.05,.22,.22,.22,[1,.9,.45]);
-  m.box(-.24,.64,1.2,.16,.08,.06,glow);
-  m.box(.24,.64,1.2,.16,.08,.06,glow);
+  m.box(0,1.58,-.02,.28,.38,.28,hot);
+  m.box(0,1.58,.24,.07,.36,.05,glow);
+  m.box(0,1.58,-.28,.07,.36,.05,glow);
+  m.box(-.26,1.58,-.02,.05,.36,.22,glow);
+  m.box(.26,1.58,-.02,.05,.36,.22,glow);
+  m.box(0,1.58,-.02,.55,.045,.045,hot);
+  m.box(0,1.58,-.02,.045,.55,.045,[1,.8,.3]);
+  m.box(0,1.48,-.85,.12,.16,.12,hot);
+  m.box(0,.62,.08,.62,.035,.8,[1,.78,.3]);
+  m.box(-.2,.58,1.2,.16,.07,.05,glow);
+  m.box(.2,.58,1.2,.16,.07,.05,glow);
   m.em=false;
 }
 function skinOrchid(m){
   skinAxles(m);
-  const p=[.75,.28,.76], petal=[.95,.7,.9], d=[.32,.1,.34], stem=[.3,.55,.28];
-  m.box(0,.56,.1,1.1,.16,2.15,d);
-  m.box(0,.78,-.1,.16,.4,.16,stem);
-  m.cone(0,1.15,-.05,.22,.4,6,p);
-  m.cone(-.28,1.05,.1,.16,.32,5,petal);
-  m.cone(.28,1.05,.1,.16,.32,5,petal);
-  m.cone(0,1.08,.32,.14,.28,5,petal);
-  m.cone(0,1.42,-.05,.12,.28,5,[.98,.9,.4]);
+  const stem=[.16,.5,.2], leaf=[.22,.66,.24], p=[.9,.18,.78], petal=[1,.72,.88], deep=[.55,.08,.62], gold=[1,.88,.28], d=[.16,.04,.18];
+  m.box(0,.52,.06,.92,.12,2.05,d);
+  m.box(0,.86,-.02,.1,.58,.1,stem);
+  m.box(-.34,.74,.15,.42,.045,.16,leaf);
+  m.box(.38,.72,-.1,.44,.04,.14,leaf);
+  m.box(0,.74,.55,.16,.04,.42,leaf);
+  for(let i=0;i<8;i++){
+    const a=i/8*Math.PI*2;
+    const col=i%3===0?p:i%3===1?petal:deep;
+    m.prism(Math.cos(a)*.1, Math.sin(a)*.1, Math.cos(a)*.58, Math.sin(a)*.58, .05, 1.28, 1.36, col);
+  }
+  for(let i=0;i<5;i++){
+    const a=i/5*Math.PI*2+0.4;
+    m.cone(Math.cos(a)*.16, 1.32, Math.sin(a)*.16, .07, .28, 4, i%2?petal:gold);
+  }
+  skinCylY(m,0,1.34,-.02,.12,.1,6,gold);
+  m.cone(0,.95,.78,.08,.24,5,p);
   m.em=true;
-  m.box(-.26,.64,1.25,.16,.08,.06,petal);
-  m.box(.26,.64,1.25,.16,.08,.06,p);
+  skinCylY(m,0,1.4,-.02,.07,.06,5,[1,.95,.6]);
+  m.box(-.18,.58,1.2,.12,.06,.04,petal);
+  m.box(.18,.58,1.2,.12,.06,.04,p);
   m.em=false;
 }
 function skinGlacier(m){
   skinAxles(m);
-  const ice=[.82,.92,.97], mid=[.5,.72,.84], d=[.22,.36,.46];
-  m.box(0,.58,.2,1.35,.22,2.4,ice);
-  m.box(0,.95,-.55,.9,.7,1.15,mid);
-  m.box(0,1.35,-.7,.55,.4,.7,ice);
-  m.box(0,.72,.85,.7,.18,.8,d);
-  m.box(-.55,.85,-.2,.16,.45,.5,ice);
+  const ice=[.9,.97,1], mid=[.45,.72,.9], deep=[.06,.18,.36], glow=[.35,.95,1], snow=[1,1,1];
+  m.box(0,.54,.1,1.12,.16,2.2,ice);
+  m.box(0,.86,-.28,.86,.52,1.05,mid);
+  m.box(-.16,1.22,-.4,.55,.55,.7,ice);
+  m.box(.22,1.48,-.55,.4,.42,.5,snow);
+  m.box(-.02,1.78,-.58,.28,.28,.36,ice);
+  m.box(0,1.08,-.36,.1,.85,.9,deep);
+  m.cone(-.22,1.55,-.3,.1,.5,5,ice);
+  m.cone(.18,1.68,-.68,.08,.42,5,snow);
+  m.cone(0,1.95,-.5,.07,.36,5,[.7,.9,1]);
+  m.cone(-.28,1.35,-.15,.06,.32,4,mid);
+  m.cone(-.06,.64,-1.08,.06,-.32,4,ice);
+  m.cone(.14,.66,-.98,.05,-.24,4,snow);
+  m.cone(.02,.62,-1.2,.04,-.18,4,mid);
   m.em=true;
-  m.box(-.28,.68,1.4,.2,.08,.06,[.75,.95,1]);
-  m.box(.28,.68,1.4,.2,.08,.06,[.75,.95,1]);
-  m.box(0,.7,-1.35,.6,.08,.06,mid);
+  m.box(0,1.08,-.36,.05,.62,.62,glow);
+  m.box(-.12,1.72,-.48,.42,.035,.07,[.45,1,.9]);
+  m.box(.16,1.52,-.4,.32,.03,.06,[.55,.85,1]);
+  m.box(0,1.95,-.5,.06,.06,.06,[.8,1,1]);
+  m.box(-.2,.62,1.3,.16,.06,.04,[.85,1,1]);
+  m.box(.2,.62,1.3,.16,.06,.04,[.85,1,1]);
   m.em=false;
 }
 function skinRelay(m){
   skinAxles(m);
-  const b=[.2,.38,.58], w=[.9,.92,.94], d=[.08,.12,.18];
-  m.box(0,.7,0,1.15,.45,2.2,b);
-  m.box(0,1.05,-.15,.9,.32,1.2,d);
-  m.box(0,1.55,-.7,.08,1.0,.08,w);
-  m.box(0,2.1,-.7,.16,.1,.16,[.85,.2,.16]);
-  m.cone(.35,1.35,.35,.22,.16,7,w);
-  m.box(.35,1.22,.35,.08,.2,.08,d);
+  const body=[.1,.32,.62], roof=[.04,.08,.16], white=[.94,.96,1], screen=[.1,.95,1], red=[1,.12,.1];
+  m.box(0,.66,.02,1.12,.42,2.15,body);
+  m.box(0,1.0,-.05,.92,.28,1.35,roof);
+  m.box(0,.94,.62,.72,.28,.08,[.03,.06,.12]);
+  m.box(0,1.55,-.55,.07,1.15,.07,white);
+  m.box(0,2.18,-.55,.14,.1,.14,red);
+  m.box(-.22,1.72,-.55,.3,.03,.03,white);
+  m.box(.28,1.88,-.55,.36,.03,.03,white);
+  skinCylY(m,.02,1.28,-.22,.36,.08,10,white);
+  m.box(.02,1.33,-.22,.55,.025,.025,roof);
+  m.box(.02,1.33,-.22,.025,.025,.55,roof);
+  m.cone(.02,1.34,-.22,.07,.16,5,screen);
+  m.box(-.34,1.18,.4,.035,.5,.035,white);
   m.em=true;
-  m.box(0,1.05,.5,.55,.16,.06,[.4,.9,1]);
-  m.box(-.28,.78,1.25,.18,.08,.06,[.5,.85,1]);
-  m.box(.28,.78,1.25,.18,.08,.06,[.5,.85,1]);
+  m.box(0,.94,.68,.52,.16,.05,screen);
+  m.box(0,2.18,-.55,.09,.07,.09,[1,.45,.35]);
+  m.box(.02,1.4,-.22,.08,.06,.08,[.7,1,1]);
+  skinCylY(m,.02,1.3,-.22,.16,.03,8,[.4,1,1]);
+  m.box(-.22,.72,1.2,.16,.07,.05,[.35,.9,1]);
+  m.box(.22,.72,1.2,.16,.07,.05,[.35,.9,1]);
   m.em=false;
 }
 function skinEclipse(m){
   skinAxles(m);
-  const k=[.07,.05,.12], g=[.95,.78,.28], rim=[1,.88,.45];
-  m.box(0,.55,0,1.05,.14,2.1,k);
-  skinCylY(m,0,1.15,-.05,.55,.18,10,k);
-  skinCylY(m,0,1.15,-.05,.72,.08,10,g);
-  m.box(.22,1.15,.08,.38,.2,.38,k);
+  const k=[.02,.015,.05], gold=[1,.82,.22], hot=[1,.97,.82], rim=[1,.48,.1], night=[.22,.06,.4];
+  m.box(0,.52,0,.95,.1,2.05,k);
+  m.box(0,.64,0,.58,.08,1.2,night);
+  skinCylY(m,-.08,1.28,0,.42,.12,12,gold);
+  skinCylY(m,-.08,1.28,0,.58,.045,12,rim);
+  for(let i=0;i<10;i++){
+    const a=i/10*Math.PI*2+0.15;
+    m.prism(Math.cos(a)*.2, Math.sin(a)*.2, Math.cos(a)*.78, Math.sin(a)*.78, .026, 1.18, 1.23, i%2?gold:rim);
+  }
+  skinCylY(m,.18,1.34,.05,.34,.16,10,k);
   m.em=true;
-  m.box(0,1.15,-.05,.7,.04,.7,rim);
-  m.box(-.24,.64,1.2,.16,.08,.06,g);
-  m.box(.24,.64,1.2,.16,.08,.06,g);
+  skinCylY(m,-.08,1.28,0,.7,.02,12,hot);
+  skinCylY(m,-.08,1.3,0,.16,.05,8,hot);
+  m.box(-.62,1.26,.08,.12,.07,.1,hot);
+  m.box(-.18,.58,1.16,.14,.06,.04,gold);
+  m.box(.18,.58,1.16,.14,.06,.04,gold);
+  m.box(0,.54,-1.16,.5,.04,.04,rim);
   m.em=false;
 }
 function skinPhoenix(m){
   skinAxles(m);
-  const r=[.95,.32,.08], y=[1,.75,.15], d=[.35,.1,.04], fire=[1,.35,.06];
-  m.box(0,.6,.15,1.05,.22,2.0,r);
-  m.cone(0,.85,1.15,.22,.7,6,y);
-  m.box(-.85,.95,-.15,.7,.08,.9,r);
-  m.box(.85,.95,-.15,.7,.08,.9,y);
-  m.box(0,.85,-.9,.35,.2,.5,d);
-  m.cone(0,.95,-1.45,.16,.55,5,fire);
-  m.cone(-.16,.9,-1.3,.1,.4,5,y);
-  m.cone(.16,.9,-1.3,.1,.4,5,y);
+  const body=[1,.32,.04], gold=[1,.82,.16], dark=[.28,.05,.02], white=[1,.97,.75], fire=[1,.28,.02], deep=[.62,.06,.02];
+  m.box(0,.56,.22,.86,.18,1.7,body);
+  m.box(0,.7,1.15,.28,.14,.4,gold);
+  m.box(0,.68,1.46,.14,.08,.26,gold);
+  m.box(0,.66,1.68,.07,.05,.14,white);
+  m.cone(-.1,1.02,.28,.08,.42,5,gold);
+  m.cone(.1,.98,.16,.07,.34,5,fire);
+  m.cone(0,1.14,0,.06,.5,5,white);
+  m.box(-.58,1.12,.05,.55,.08,.95,body);
+  m.box(.58,1.12,.05,.55,.08,.95,gold);
+  m.box(-.82,1.24,-.08,.32,.04,.55,deep);
+  m.box(.82,1.24,-.08,.32,.04,.55,fire);
+  m.box(0,.72,-.7,.24,.12,.28,dark);
+  m.cone(-.9,1.22,-.02,.05,.26,4,fire);
+  m.cone(.9,1.22,-.02,.05,.26,4,gold);
   m.em=true;
-  m.box(0,.78,-1.55,.2,.1,.1,fire);
-  m.box(-.22,.68,1.35,.14,.08,.06,y);
-  m.box(.22,.68,1.35,.14,.08,.06,y);
+  m.cone(0,.82,-1.0,.16,.78,6,fire);
+  m.cone(-.16,.78,-1.22,.1,.6,5,gold);
+  m.cone(.16,.78,-1.24,.1,.58,5,gold);
+  m.cone(0,.88,-1.42,.08,.72,5,white);
+  m.cone(-.08,.76,-1.58,.06,.42,4,deep);
+  m.cone(.1,.74,-1.62,.05,.36,4,fire);
+  m.cone(0,.8,-1.72,.04,.28,4,[1,.6,.15]);
+  m.box(-.1,.74,.55,.08,.08,.05,white);
+  m.box(.1,.74,.55,.08,.08,.05,white);
+  m.box(0,.95,-1.35,.09,.09,.09,white);
+  m.box(-.16,.6,1.18,.12,.05,.04,gold);
+  m.box(.16,.6,1.18,.12,.05,.04,gold);
   m.em=false;
 }
 function skinNebula(m){
   skinAxles(m);
-  const p=[.48,.2,.95], k=[1,.32,.78], c=[.35,.88,1], d=[.12,.05,.24];
-  m.box(0,.55,.05,.9,.14,1.8,d);
-  skinCylY(m,0,1.05,0,.42,.5,8,p);
-  skinCylY(m,-.28,1.15,.15,.28,.36,7,k);
-  skinCylY(m,.3,.98,-.12,.26,.4,7,c);
-  skinCylY(m,.05,1.35,.05,.2,.28,6,p);
+  const space=[.03,.012,.07];
+  const violet=[.52,.14,1], mag=[1,.18,.58], cyan=[.15,.92,1], gold=[1,.8,.32], rose=[1,.42,.68], blue=[.32,.36,1], dust=[.035,.015,.06];
+  m.box(0,.5,.02,.8,.1,1.75,space);
   m.em=true;
-  m.box(0,1.05,.35,.16,.1,.05,k);
-  m.box(-.2,.64,1.15,.14,.08,.06,c);
-  m.box(.2,.64,1.15,.14,.08,.06,p);
+  const clouds=[
+    [0,1.22,0,.5,.16,10,violet],
+    [-.3,1.36,.12,.34,.14,8,mag],
+    [.32,1.3,-.08,.32,.13,8,cyan],
+    [.02,1.5,.06,.26,.12,8,rose],
+    [-.14,1.16,-.24,.28,.12,7,blue],
+    [.14,1.46,-.16,.18,.1,7,gold],
+    [-.36,1.2,.22,.2,.1,7,[.72,.16,.95]],
+    [.36,1.48,.18,.16,.1,6,cyan],
+    [0,1.64,.02,.14,.16,6,violet],
+    [.06,1.28,.26,.2,.1,7,rose],
+    [-.08,1.4,.2,.16,.09,6,mag],
+    [.2,1.18,-.28,.18,.1,6,blue]
+  ];
+  for(let i=0;i<clouds.length;i++){ const c=clouds[i]; skinCylY(m,c[0],c[1],c[2],c[3],c[4],c[5],c[6]); }
+  m.box(-.08,1.34,.02,.92,.045,.2,dust);
+  m.box(.18,1.4,-.06,.4,.035,.12,dust);
+  m.cone(-.16,1.18,-.1,.06,.28,4,dust);
+  m.cone(.18,1.16,.12,.05,.24,4,dust);
+  skinCylY(m,-.3,1.38,.12,.1,.05,6,[1,.55,.82]);
+  skinCylY(m,.32,1.32,-.08,.09,.045,6,[.65,1,1]);
+  skinCylY(m,0,1.24,0,.1,.05,6,[1,.9,.7]);
+  const stars=[
+    [-.22,1.48,.16,gold], [.28,1.4,-.02,cyan], [0,1.74,.04,[1,.97,.92]],
+    [-.08,1.28,.3,rose], [.16,1.56,.14,[1,.95,.8]], [-.34,1.3,.06,mag],
+    [.08,1.2,-.3,blue], [.22,1.58,.2,gold], [-.14,1.52,-.12,[.8,.9,1]],
+    [.34,1.24,.16,cyan], [-.26,1.42,.24,rose], [.02,1.36,-.2,[1,.85,.55]],
+    [-.04,1.62,.12,violet], [.12,1.44,.02,[1,1,1]]
+  ];
+  for(let i=0;i<stars.length;i++){ const s=stars[i]; m.box(s[0],s[1],s[2],i%4?0.055:0.08,i%4?0.055:0.08,i%4?0.055:0.08,s[3]); }
+  m.box(-.16,.56,1.08,.1,.045,.035,mag);
+  m.box(.16,.56,1.08,.1,.045,.035,cyan);
   m.em=false;
 }
 function skinNova(m){
   skinAxles(m);
-  const w=[1,.96,.84], g=[1,.8,.28], hot=[1,.95,.6];
-  m.box(0,.55,0,.85,.12,1.7,[.4,.28,.06]);
-  skinCylY(m,0,1.05,0,.32,.4,8,w);
-  m.cone(0,1.55,0,.12,.45,5,g);
-  m.cone(-.45,1.05,0,.1,.4,5,g);
-  m.cone(.45,1.05,0,.1,.4,5,g);
-  m.cone(0,1.05,.45,.1,.38,5,hot);
-  m.cone(0,1.05,-.45,.1,.38,5,g);
+  const voidc=[.01,.008,.018], disk=[1,.4,.04], hot=[1,.93,.72], red=[.78,.05,.06], jet=[.5,.86,1], white=[1,.98,.92];
   m.em=true;
-  skinCylY(m,0,1.05,0,.16,.22,6,hot);
-  m.box(-.18,.62,1.05,.12,.08,.06,hot);
-  m.box(.18,.62,1.05,.12,.08,.06,g);
+  m.box(0,.5,0,.76,.08,1.7,voidc);
+  m.box(0,.58,0,.4,.05,.95,[.04,.02,.08]);
+  skinCylY(m,0,1.4,0,.18,.3,10,voidc);
+  m.cone(0,1.55,0,.18,.14,8,voidc);
+  m.cone(0,1.25,0,.16,-.12,7,voidc);
+  skinCylY(m,0,1.4,0,.08,.16,8,[.004,.003,.008]);
+  skinCylY(m,0,1.4,.06,.36,.03,12,white);
+  skinCylY(m,0,1.36,.03,.52,.04,12,hot);
+  skinCylY(m,0,1.32,-.02,.68,.035,14,disk);
+  skinCylY(m,0,1.28,-.08,.86,.028,14,red);
+  m.cone(0,1.68,0,.05,.72,6,jet);
+  m.cone(0,1.66,0,.02,.5,5,white);
+  m.cone(0,1.2,0,.035,-.28,5,[.4,.65,1]);
+  for(let i=0;i<12;i++){
+    const a=i/12*Math.PI*2;
+    const s=Math.sin(a);
+    m.box(Math.cos(a)*.66, 1.33, Math.sin(a)*.66, .08, .03, .08, s>0.4?white:s<-0.4?red:disk);
+  }
+  m.box(0,1.34,0,.06,.025,1.2,hot);
+  m.box(-.15,.56,1.02,.1,.045,.035,hot);
+  m.box(.15,.56,1.02,.1,.045,.035,jet);
+  m.box(0,.5,-.98,.46,.03,.03,red);
   m.em=false;
 }
 const SKIN_SHAPE={midnight:skinMidnight,volt:skinVolt,tidal:skinTidal,ember:skinEmber,royal:skinRoyal,phantom:skinPhantom,solar:skinSolar,santa:skinSanta,rudolph:skinRudolph,frost:skinFrost,pine:skinPine,cocoa:skinCocoa,noel:skinNoel,comet:skinComet,viper:skinViper,shark:skinShark,hornet:skinHornet,pixel:skinPixel,drift:skinDrift,meteor:skinMeteor,owl:skinOwl,baron:skinBaron,bubble:skinBubble,pebble:skinPebble,ferry:skinFerry,lantern:skinLantern,orchid:skinOrchid,glacier:skinGlacier,relay:skinRelay,eclipse:skinEclipse,phoenix:skinPhoenix,nebula:skinNebula,nova:skinNova};
