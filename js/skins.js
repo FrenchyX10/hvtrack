@@ -1089,6 +1089,69 @@ function skinCratePool(def){
   return pool;
 }
 function skinCrateRefund(cost){ return Math.floor((cost|0)*0.95); }
+function skinOddsText(units){
+  const n=units|0, whole=(n/10)|0, dec=n%10;
+  return whole+'.'+dec+'%';
+}
+function skinCrateOdds(pool){
+  const rows=[];
+  let total=0;
+  for(let i=0;i<pool.length;i++){
+    const s=pool[i];
+    const w=(SKIN_RARITY[s.rarity]||SKIN_RARITY.common).w;
+    rows.push({s:s,w:w});
+    total+=w;
+  }
+  const floors=[], frac=[];
+  let used=0;
+  for(let i=0;i<rows.length;i++){
+    const raw=total?rows[i].w/total*1000:0, f=Math.floor(raw);
+    floors.push(f); used+=f; frac.push({i:i,f:raw-f});
+  }
+  frac.sort(function(a,b){ return b.f-a.f||a.i-b.i; });
+  for(let k=0;k<1000-used&&k<frac.length;k++) floors[frac[k].i]++;
+  for(let i=0;i<rows.length;i++) rows[i].u=floors[i];
+  const rank=['mythic','legendary','epic','rare','uncommon','common'];
+  rows.sort(function(a,b){ return rank.indexOf(a.s.rarity||'common')-rank.indexOf(b.s.rarity||'common'); });
+  return rows;
+}
+function shopCrateOdds(def){
+  const rows=skinCrateOdds(skinCratePool(def));
+  const box=document.createElement('div');
+  box.className='skodds';
+  box.dataset.odds=def.id;
+  const h=document.createElement('p');
+  h.className='skoddsh';
+  h.textContent=def.name+' · ROLL CHANCES';
+  box.appendChild(h);
+  const note=document.createElement('p');
+  note.className='skoddsnote';
+  note.textContent='Owned cars stay in the roll.';
+  box.appendChild(note);
+  let last='';
+  for(let i=0;i<rows.length;i++){
+    const rarity=rows[i].s.rarity||'common';
+    if(rarity!==last){
+      last=rarity;
+      let sum=0;
+      for(let k=0;k<rows.length;k++) if((rows[k].s.rarity||'common')===rarity) sum+=rows[k].u;
+      const g=document.createElement('p');
+      g.className='skoddsg '+rarity;
+      g.textContent=(SKIN_RARITY[rarity]?SKIN_RARITY[rarity].name:rarity.toUpperCase())+' · '+skinOddsText(sum);
+      box.appendChild(g);
+    }
+    const row=document.createElement('p');
+    row.className='skoddsr '+rarity;
+    const name=document.createElement('b');
+    name.textContent=rows[i].s.name;
+    const pct=document.createElement('span');
+    pct.textContent=skinOddsText(rows[i].u);
+    row.appendChild(name);
+    row.appendChild(pct);
+    box.appendChild(row);
+  }
+  return box;
+}
 function shopCrateSeq(pool, winId){
   const ids=[];
   for(let i=0;i<pool.length;i++) if(pool[i]&&pool[i].id) ids.push(pool[i].id);
@@ -1311,7 +1374,9 @@ function shopPaint(){
   }
   if(shopView==='crates'){
     list.appendChild(shopCratePanel(skinCrateBy('rare')));
+    list.appendChild(shopCrateOdds(skinCrateBy('rare')));
     list.appendChild(shopCratePanel(skinCrateBy('legend')));
+    list.appendChild(shopCrateOdds(skinCrateBy('legend')));
     shopSpinStart();
     return;
   }
