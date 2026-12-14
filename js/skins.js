@@ -1346,6 +1346,8 @@ function shopIndexCard(s, owned){
 }
 function shopPaint(){
   const list=$('shoplist'); if(!list) return;
+  const shopEl=$('shop');
+  if(shopEl) shopEl.classList.toggle('crates', shopView==='crates');
   const owned=skinOwnedMap(), eq=skinEquipped();
   $('shoptit').textContent=shopView==='skins'?'CAR SKINS':shopView==='limited'?'LIMITED SKINS':shopView==='crates'?'SKIN CRATES':shopView==='index'?'CAR INDEX':'SHOP';
   const coins=$('shopcoins');
@@ -1373,10 +1375,14 @@ function shopPaint(){
     return;
   }
   if(shopView==='crates'){
-    list.appendChild(shopCratePanel(skinCrateBy('rare')));
-    list.appendChild(shopCrateOdds(skinCrateBy('rare')));
-    list.appendChild(shopCratePanel(skinCrateBy('legend')));
-    list.appendChild(shopCrateOdds(skinCrateBy('legend')));
+    for(let i=0;i<2;i++){
+      const which=i?'legend':'rare';
+      const row=document.createElement('div');
+      row.className='skrow';
+      row.appendChild(shopCrateOdds(skinCrateBy(which)));
+      row.appendChild(shopCratePanel(skinCrateBy(which)));
+      list.appendChild(row);
+    }
     shopSpinStart();
     return;
   }

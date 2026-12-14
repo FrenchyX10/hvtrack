@@ -434,6 +434,7 @@
   #shopcoins{margin:0 0 var(--u8);font-family:var(--display);font-weight:400;font-size:calc(var(--u)*20);letter-spacing:var(--u);color:var(--gold)}
   .shopcoin{display:inline-block;width:calc(var(--u)*14);height:calc(var(--u)*14);border-radius:50%;margin-right:calc(var(--u)*6);vertical-align:-2px;background:radial-gradient(circle at 35% 30%,#fff6a0,#ffd400 46%,#c68600 78%);box-shadow:inset 0 0 0 1px rgba(90,40,0,.7)}
   #shop>.goldh,#shopcoins,#shopbar,#shoplist,#shopstat{width:min(100%,calc(var(--u)*560));max-width:100%;margin-left:auto;margin-right:auto;box-sizing:border-box}
+  #shop.crates>.goldh,#shop.crates #shopcoins,#shop.crates #shopbar,#shop.crates #shoplist,#shop.crates #shopstat{width:min(100%,calc(var(--u)*960))}
   #shopbar{display:flex;flex-wrap:wrap;gap:var(--u8);margin-bottom:var(--u10)}
   #shopbar .popt{flex:1 1 calc(var(--u)*100);min-width:0;min-height:44px;box-sizing:border-box;font-size:calc(var(--u)*14);letter-spacing:0;padding:var(--u4) var(--u4);white-space:nowrap}
   #shopbar .popt.on{border-color:var(--gold);color:var(--gold)}
@@ -469,19 +470,28 @@
   .skindexh.epic{color:#c56bff}
   .skindexh.legendary{color:#ffd056}
   .skindexh.mythic{color:#ff5ad8}
-.skodds{box-sizing:border-box;max-width:100%;padding:var(--u8);background:#0c1330;border:var(--u2) solid #3a4a7c}
-.skoddsh{margin:0;text-align:center;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*14);letter-spacing:var(--u);color:var(--gold)}
-.skoddsnote{margin:var(--u4) 0 0;text-align:center;color:var(--dim);font-size:calc(var(--u)*12);font-weight:600;line-height:1.25}
-.skoddsg{margin:var(--u8) 0 0;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*13);letter-spacing:var(--u)}
-.skoddsg.common{color:#9aa6c2}
-.skoddsg.uncommon{color:#3dce8a}
-.skoddsg.rare{color:#4aa3ff}
-.skoddsg.epic{color:#c56bff}
-.skoddsg.legendary{color:#ffd056}
-.skoddsg.mythic{color:#ff5ad8}
-.skoddsr{display:flex;align-items:baseline;gap:var(--u8);margin:0;line-height:1.35}
-.skoddsr b{flex:1;min-width:0;font-family:var(--display);font-weight:400;letter-spacing:var(--u);font-size:calc(var(--u)*13);color:var(--ink)}
-.skoddsr span{flex:none;min-width:calc(var(--u)*48);text-align:right;font-size:calc(var(--u)*13);font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .skrow{display:flex;flex-direction:row;align-items:flex-start;gap:var(--u8);max-width:100%}
+  .skrow>.skodds{flex:0 1 calc(var(--u)*360);min-width:0}
+  .skrow>.skreel{flex:1 1 auto;min-width:0;flex-wrap:wrap;align-items:flex-start}
+  @media (max-width:700px){
+    .skrow>.skodds,.skrow>.skreel{flex:1 1 48%}
+    .skrow>.skreel{flex-direction:column;align-items:stretch}
+    .skrow .skstage{width:calc(var(--u)*88);height:calc(var(--u)*60)}
+    .skrow .skact{flex:none;align-self:stretch}
+  }
+  .skodds{box-sizing:border-box;max-width:100%;padding:var(--u8);background:#0c1330;border:var(--u2) solid #3a4a7c}
+  .skoddsh{margin:0;text-align:center;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*14);letter-spacing:var(--u);color:var(--gold)}
+  .skoddsnote{margin:var(--u4) 0 0;text-align:center;color:var(--dim);font-size:calc(var(--u)*12);font-weight:600;line-height:1.25}
+  .skoddsg{margin:var(--u8) 0 0;font-family:var(--display);font-weight:400;font-size:calc(var(--u)*13);letter-spacing:var(--u)}
+  .skoddsg.common{color:#9aa6c2}
+  .skoddsg.uncommon{color:#3dce8a}
+  .skoddsg.rare{color:#4aa3ff}
+  .skoddsg.epic{color:#c56bff}
+  .skoddsg.legendary{color:#ffd056}
+  .skoddsg.mythic{color:#ff5ad8}
+  .skoddsr{display:flex;align-items:baseline;gap:var(--u8);margin:0;line-height:1.35}
+  .skoddsr b{flex:1;min-width:0;font-family:var(--display);font-weight:400;letter-spacing:var(--u);font-size:calc(var(--u)*13);color:var(--ink)}
+  .skoddsr span{flex:none;min-width:calc(var(--u)*48);text-align:right;font-size:calc(var(--u)*13);font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
   #shopstat{min-height:calc(var(--u)*18);margin:var(--u8) 0 0;color:#ffd400;font-size:calc(var(--u)*13);font-weight:700}
   #acct{z-index:36;overflow-y:auto;justify-content:flex-start;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + var(--u12)) calc(env(safe-area-inset-right) + var(--u12)) calc(env(safe-area-inset-bottom) + var(--u12)) calc(env(safe-area-inset-left) + var(--u12));touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #acct>.goldh,#acct>.mppane{flex:none}
