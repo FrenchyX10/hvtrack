@@ -3,7 +3,7 @@
 // A signed-in player's owned cars and the equipped one are stored on the account. Guest cars stay on this device.
 // Limited cars can be bought through December 20, 2026. After that they stay owned, but the shop will not sell them.
 const SKIN_END=new Date(2026,11,21).getTime();
-const SKIN_RARITY={common:{name:'COMMON',w:46},rare:{name:'RARE',w:24},epic:{name:'EPIC',w:12},legendary:{name:'LEGENDARY',w:5}};
+const SKIN_RARITY={common:{name:'COMMON',w:46},uncommon:{name:'UNCOMMON',w:32},rare:{name:'RARE',w:24},epic:{name:'EPIC',w:12},legendary:{name:'LEGENDARY',w:5},mythic:{name:'MYTHIC',w:2}};
 const SKIN_LIST=[
   {id:'stock',name:'CLASSIC',price:0,rarity:'common',blurb:'The red buggy.',hex:'#d11714',stripe:'#1c1c20',body:[.82,.09,.08],trim:[.90,.16,.12],dark:[.14,.14,.16],wing:[.95,.95,.95],light:[1,.95,.7],tail:[1,.12,.1]},
   {id:'midnight',name:'MIDNIGHT',price:80,rarity:'common',blurb:'A low black wedge with a purple glow.',hex:'#16161c',stripe:'#b44cff',body:[.08,.08,.1],trim:[.16,.1,.22],dark:[.05,.05,.07],wing:[.72,.72,.78],light:[.72,.35,1],tail:[.55,.2,1],glow:[.62,.28,1]},
@@ -28,10 +28,22 @@ const SKIN_LIST=[
   {id:'meteor',name:'METEOR',price:0,crate:1,rarity:'legendary',blurb:'A rock car with a hot core.',hex:'#6a3024',stripe:'#ffb15a',body:[.38,.16,.1],trim:[.15,.07,.05],dark:[.1,.05,.04],wing:[1,.45,.12],light:[1,.75,.3],tail:[1,.35,.08]},
   {id:'owl',name:'OWL',price:0,crate:1,rarity:'epic',blurb:'A round night car with big eyes.',hex:'#3a2a62',stripe:'#f0e6c8',body:[.28,.18,.42],trim:[.55,.42,.7],dark:[.1,.08,.16],wing:[.92,.86,.74],light:[1,.9,.4],tail:[.85,.55,.15]},
   {id:'baron',name:'BARON',price:0,crate:1,rarity:'epic',blurb:'A black wedge with a gold crest.',hex:'#14141c',stripe:'#e6b84a',body:[.08,.08,.1],trim:[.9,.72,.28],dark:[.04,.04,.06],wing:[.85,.2,.16],light:[1,.86,.4],tail:[.7,.08,.1]},
-  {id:'bubble',name:'BUBBLE',price:0,crate:1,rarity:'rare',blurb:'A pink car covered in bubbles.',hex:'#f28cba',stripe:'#fff4f8',body:[.95,.55,.75],trim:[.98,.9,.96],dark:[.55,.25,.4],wing:[.6,.9,1],light:[1,.95,1],tail:[.7,.9,.75]}
+  {id:'bubble',name:'BUBBLE',price:0,crate:1,rarity:'rare',blurb:'A pink car covered in bubbles.',hex:'#f28cba',stripe:'#fff4f8',body:[.95,.55,.75],trim:[.98,.9,.96],dark:[.55,.25,.4],wing:[.6,.9,1],light:[1,.95,1],tail:[.7,.9,.75]},
+  {id:'pebble',name:'PEBBLE',price:0,crate:1,rarity:'uncommon',blurb:'A grey cart piled with round stones.',hex:'#8a8478',stripe:'#6fbf7a',body:[.48,.46,.42],trim:[.62,.6,.55],dark:[.22,.2,.18],wing:[.35,.55,.32],light:[.85,.9,.7],tail:[.4,.7,.45]},
+  {id:'ferry',name:'FERRY',price:0,crate:1,rarity:'uncommon',blurb:'A flat boat with a white cabin.',hex:'#d7e2ea',stripe:'#e07020',body:[.78,.84,.9],trim:[.95,.96,.98],dark:[.2,.28,.36],wing:[.9,.45,.12],light:[.7,.9,1],tail:[.9,.4,.12]},
+  {id:'lantern',name:'LANTERN',price:0,crate:1,rarity:'uncommon',blurb:'A low sled with a tall glowing lamp.',hex:'#e39a22',stripe:'#2a2118',body:[.82,.52,.12],trim:[.35,.24,.14],dark:[.16,.1,.06],wing:[1,.82,.35],light:[1,.75,.25],tail:[.9,.4,.08],glow:[1,.7,.2]},
+  {id:'orchid',name:'ORCHID',price:0,crate:1,rarity:'rare',blurb:'A low car blooming with petals.',hex:'#c44ec8',stripe:'#f3c6ef',body:[.72,.28,.74],trim:[.92,.7,.9],dark:[.28,.08,.3],wing:[.95,.85,.96],light:[1,.6,.95],tail:[.8,.2,.7]},
+  {id:'glacier',name:'GLACIER',price:0,crate:1,rarity:'rare',blurb:'A pale slab with a cliff of ice.',hex:'#c5e7f4',stripe:'#6eb6d6',body:[.78,.9,.96],trim:[.55,.78,.88],dark:[.25,.4,.5],wing:[.85,.95,1],light:[.7,.95,1],tail:[.4,.7,.9]},
+  {id:'relay',name:'RELAY',price:0,crate:1,rarity:'rare',blurb:'A radio van with a dish and a mast.',hex:'#3d6ea8',stripe:'#f2f4f6',body:[.22,.4,.62],trim:[.9,.92,.94],dark:[.08,.12,.18],wing:[.75,.8,.85],light:[.45,.85,1],tail:[.2,.55,.9]},
+  {id:'eclipse',name:'ECLIPSE',price:0,crate:1,rarity:'legendary',blurb:'A black disc with a gold corona.',hex:'#140e22',stripe:'#ffd056',body:[.08,.06,.12],trim:[.95,.78,.28],dark:[.04,.03,.08],wing:[1,.85,.4],light:[1,.9,.55],tail:[.7,.4,1],glow:[1,.8,.3]},
+  {id:'phoenix',name:'PHOENIX',price:0,crate:1,rarity:'legendary',blurb:'A bird car with a flame tail.',hex:'#ff5a12',stripe:'#ffd24a',body:[.95,.28,.06],trim:[1,.72,.12],dark:[.28,.08,.04],wing:[1,.45,.08],light:[1,.85,.3],tail:[1,.25,.05],glow:[1,.5,.1]},
+  {id:'nebula',name:'NEBULA',price:0,crate:1,rarity:'mythic',blurb:'A cloud of purple, pink, and cyan.',hex:'#7a3cff',stripe:'#ff5ad8',body:[.42,.18,.95],trim:[1,.3,.75],dark:[.1,.04,.22],wing:[.35,.9,1],light:[.7,.4,1],tail:[1,.35,.8],glow:[.45,.85,1]},
+  {id:'nova',name:'NOVA',price:0,crate:1,rarity:'mythic',blurb:'A white star with gold spikes.',hex:'#fff6d2',stripe:'#ffd056',body:[1,.96,.82],trim:[1,.82,.28],dark:[.45,.32,.08],wing:[1,.9,.5],light:[1,.95,.7],tail:[1,.6,.15],glow:[1,.9,.4]}
 ];
 const SKIN_CRATE_COST=250;
 const SKIN_CRATE=['comet','viper','shark','hornet','pixel','drift','meteor','owl','baron','bubble'];
+const SKIN_LEGEND_COST=750;
+const SKIN_LEGEND=['pebble','ferry','lantern','orchid','glacier','relay','eclipse','phoenix','nebula','nova'];
 const SKIN_GL={};
 function skinById(id){ for(let i=0;i<SKIN_LIST.length;i++) if(SKIN_LIST[i].id===id) return SKIN_LIST[i]; return null; }
 function skinRarityName(s){ const r=s&&SKIN_RARITY[s.rarity]; return r?r.name:'COMMON'; }
@@ -613,7 +625,151 @@ function skinBubble(m){
   m.box(.24,.62,1.28,.16,.08,.06,a);
   m.em=false;
 }
-const SKIN_SHAPE={midnight:skinMidnight,volt:skinVolt,tidal:skinTidal,ember:skinEmber,royal:skinRoyal,phantom:skinPhantom,solar:skinSolar,santa:skinSanta,rudolph:skinRudolph,frost:skinFrost,pine:skinPine,cocoa:skinCocoa,noel:skinNoel,comet:skinComet,viper:skinViper,shark:skinShark,hornet:skinHornet,pixel:skinPixel,drift:skinDrift,meteor:skinMeteor,owl:skinOwl,baron:skinBaron,bubble:skinBubble};
+function skinPebble(m){
+  skinAxles(m);
+  const g=[.55,.52,.48], d=[.32,.3,.28], moss=[.35,.62,.34];
+  m.box(0,.58,.05,1.15,.22,2.2,d);
+  skinCylY(m,-.15,.95,-.15,.38,.42,7,g);
+  skinCylY(m,.28,.92,.35,.28,.32,6,d);
+  skinCylY(m,0,1.28,-.05,.26,.3,6,g);
+  m.box(0,.7,.05,.2,.06,1.6,moss);
+  m.em=true;
+  m.box(-.28,.66,1.25,.16,.08,.06,[.9,.92,.7]);
+  m.box(.28,.66,1.25,.16,.08,.06,[.9,.92,.7]);
+  m.em=false;
+}
+function skinFerry(m){
+  skinAxles(m);
+  const h=[.72,.8,.86], w=[.95,.96,.98], o=[.86,.4,.12], d=[.18,.26,.34];
+  m.box(0,.58,0,1.55,.18,2.5,h);
+  m.box(0,.5,.1,1.7,.1,2.2,d);
+  m.box(0,1.05,-.35,.7,.55,.9,w);
+  m.box(0,1.4,-.35,.55,.16,.7,h);
+  skinCylY(m,.55,.95,.7,.18,.1,8,o);
+  m.em=true;
+  m.box(-.3,.72,1.35,.18,.08,.06,[.7,.9,1]);
+  m.box(.3,.72,1.35,.18,.08,.06,[.7,.9,1]);
+  m.box(0,.62,-1.35,.5,.06,.06,o);
+  m.em=false;
+}
+function skinLantern(m){
+  skinAxles(m);
+  const wood=[.4,.26,.12], glow=[1,.72,.22], k=[.12,.08,.05];
+  m.box(0,.56,0,1.05,.16,2.15,wood);
+  m.box(0,1.15,-.05,.1,.9,.1,k);
+  m.box(0,1.7,-.05,.42,.42,.42,glow);
+  m.box(0,1.98,-.05,.28,.12,.28,k);
+  m.em=true;
+  m.box(0,1.7,-.05,.22,.22,.22,[1,.9,.45]);
+  m.box(-.24,.64,1.2,.16,.08,.06,glow);
+  m.box(.24,.64,1.2,.16,.08,.06,glow);
+  m.em=false;
+}
+function skinOrchid(m){
+  skinAxles(m);
+  const p=[.75,.28,.76], petal=[.95,.7,.9], d=[.32,.1,.34], stem=[.3,.55,.28];
+  m.box(0,.56,.1,1.1,.16,2.15,d);
+  m.box(0,.78,-.1,.16,.4,.16,stem);
+  m.cone(0,1.15,-.05,.22,.4,6,p);
+  m.cone(-.28,1.05,.1,.16,.32,5,petal);
+  m.cone(.28,1.05,.1,.16,.32,5,petal);
+  m.cone(0,1.08,.32,.14,.28,5,petal);
+  m.cone(0,1.42,-.05,.12,.28,5,[.98,.9,.4]);
+  m.em=true;
+  m.box(-.26,.64,1.25,.16,.08,.06,petal);
+  m.box(.26,.64,1.25,.16,.08,.06,p);
+  m.em=false;
+}
+function skinGlacier(m){
+  skinAxles(m);
+  const ice=[.82,.92,.97], mid=[.5,.72,.84], d=[.22,.36,.46];
+  m.box(0,.58,.2,1.35,.22,2.4,ice);
+  m.box(0,.95,-.55,.9,.7,1.15,mid);
+  m.box(0,1.35,-.7,.55,.4,.7,ice);
+  m.box(0,.72,.85,.7,.18,.8,d);
+  m.box(-.55,.85,-.2,.16,.45,.5,ice);
+  m.em=true;
+  m.box(-.28,.68,1.4,.2,.08,.06,[.75,.95,1]);
+  m.box(.28,.68,1.4,.2,.08,.06,[.75,.95,1]);
+  m.box(0,.7,-1.35,.6,.08,.06,mid);
+  m.em=false;
+}
+function skinRelay(m){
+  skinAxles(m);
+  const b=[.2,.38,.58], w=[.9,.92,.94], d=[.08,.12,.18];
+  m.box(0,.7,0,1.15,.45,2.2,b);
+  m.box(0,1.05,-.15,.9,.32,1.2,d);
+  m.box(0,1.55,-.7,.08,1.0,.08,w);
+  m.box(0,2.1,-.7,.16,.1,.16,[.85,.2,.16]);
+  m.cone(.35,1.35,.35,.22,.16,7,w);
+  m.box(.35,1.22,.35,.08,.2,.08,d);
+  m.em=true;
+  m.box(0,1.05,.5,.55,.16,.06,[.4,.9,1]);
+  m.box(-.28,.78,1.25,.18,.08,.06,[.5,.85,1]);
+  m.box(.28,.78,1.25,.18,.08,.06,[.5,.85,1]);
+  m.em=false;
+}
+function skinEclipse(m){
+  skinAxles(m);
+  const k=[.07,.05,.12], g=[.95,.78,.28], rim=[1,.88,.45];
+  m.box(0,.55,0,1.05,.14,2.1,k);
+  skinCylY(m,0,1.15,-.05,.55,.18,10,k);
+  skinCylY(m,0,1.15,-.05,.72,.08,10,g);
+  m.box(.22,1.15,.08,.38,.2,.38,k);
+  m.em=true;
+  m.box(0,1.15,-.05,.7,.04,.7,rim);
+  m.box(-.24,.64,1.2,.16,.08,.06,g);
+  m.box(.24,.64,1.2,.16,.08,.06,g);
+  m.em=false;
+}
+function skinPhoenix(m){
+  skinAxles(m);
+  const r=[.95,.32,.08], y=[1,.75,.15], d=[.35,.1,.04], fire=[1,.35,.06];
+  m.box(0,.6,.15,1.05,.22,2.0,r);
+  m.cone(0,.85,1.15,.22,.7,6,y);
+  m.box(-.85,.95,-.15,.7,.08,.9,r);
+  m.box(.85,.95,-.15,.7,.08,.9,y);
+  m.box(0,.85,-.9,.35,.2,.5,d);
+  m.cone(0,.95,-1.45,.16,.55,5,fire);
+  m.cone(-.16,.9,-1.3,.1,.4,5,y);
+  m.cone(.16,.9,-1.3,.1,.4,5,y);
+  m.em=true;
+  m.box(0,.78,-1.55,.2,.1,.1,fire);
+  m.box(-.22,.68,1.35,.14,.08,.06,y);
+  m.box(.22,.68,1.35,.14,.08,.06,y);
+  m.em=false;
+}
+function skinNebula(m){
+  skinAxles(m);
+  const p=[.48,.2,.95], k=[1,.32,.78], c=[.35,.88,1], d=[.12,.05,.24];
+  m.box(0,.55,.05,.9,.14,1.8,d);
+  skinCylY(m,0,1.05,0,.42,.5,8,p);
+  skinCylY(m,-.28,1.15,.15,.28,.36,7,k);
+  skinCylY(m,.3,.98,-.12,.26,.4,7,c);
+  skinCylY(m,.05,1.35,.05,.2,.28,6,p);
+  m.em=true;
+  m.box(0,1.05,.35,.16,.1,.05,k);
+  m.box(-.2,.64,1.15,.14,.08,.06,c);
+  m.box(.2,.64,1.15,.14,.08,.06,p);
+  m.em=false;
+}
+function skinNova(m){
+  skinAxles(m);
+  const w=[1,.96,.84], g=[1,.8,.28], hot=[1,.95,.6];
+  m.box(0,.55,0,.85,.12,1.7,[.4,.28,.06]);
+  skinCylY(m,0,1.05,0,.32,.4,8,w);
+  m.cone(0,1.55,0,.12,.45,5,g);
+  m.cone(-.45,1.05,0,.1,.4,5,g);
+  m.cone(.45,1.05,0,.1,.4,5,g);
+  m.cone(0,1.05,.45,.1,.38,5,hot);
+  m.cone(0,1.05,-.45,.1,.38,5,g);
+  m.em=true;
+  skinCylY(m,0,1.05,0,.16,.22,6,hot);
+  m.box(-.18,.62,1.05,.12,.08,.06,hot);
+  m.box(.18,.62,1.05,.12,.08,.06,g);
+  m.em=false;
+}
+const SKIN_SHAPE={midnight:skinMidnight,volt:skinVolt,tidal:skinTidal,ember:skinEmber,royal:skinRoyal,phantom:skinPhantom,solar:skinSolar,santa:skinSanta,rudolph:skinRudolph,frost:skinFrost,pine:skinPine,cocoa:skinCocoa,noel:skinNoel,comet:skinComet,viper:skinViper,shark:skinShark,hornet:skinHornet,pixel:skinPixel,drift:skinDrift,meteor:skinMeteor,owl:skinOwl,baron:skinBaron,bubble:skinBubble,pebble:skinPebble,ferry:skinFerry,lantern:skinLantern,orchid:skinOrchid,glacier:skinGlacier,relay:skinRelay,eclipse:skinEclipse,phoenix:skinPhoenix,nebula:skinNebula,nova:skinNova};
 function skinBuggy(o){
   const m=new Mesh();
   const fn=SKIN_SHAPE[o.id];
@@ -681,8 +837,24 @@ function skinCrateMesh(){
   m.em=false;
   return m;
 }
+function skinLegendCrateMesh(){
+  const m=new Mesh(), body=[.42,.16,.68], lid=[.58,.24,.86], gold=[.95,.78,.28], dark=[.1,.04,.16];
+  m.box(0,.58,0,1.7,.95,1.15,body);
+  m.box(0,1.18,-.04,1.78,.36,1.22,lid);
+  m.box(0,.58,.58,.18,.98,.07,gold);
+  m.box(0,1.18,.58,.2,.4,.07,gold);
+  m.box(-.78,.58,0,.1,.98,.95,gold);
+  m.box(.78,.58,0,.1,.98,.95,gold);
+  m.box(0,.16,0,1.55,.14,1.02,dark);
+  m.em=true;
+  m.box(0,.78,.62,.36,.24,.06,gold);
+  m.box(0,1.34,0,.95,.08,.6,[1,.45,.85]);
+  m.em=false;
+  return m;
+}
 try{ for(const s of SKIN_LIST) SKIN_PACK[s.id]=skinPackOf(s.id); }catch(e){}
 try{ const nums=[]; skinPush(nums, skinCrateMesh(), 0, 0, 0); SKIN_PACK.crate=skinPackFrom(nums); }catch(e){}
+try{ const nums=[]; skinPush(nums, skinLegendCrateMesh(), 0, 0, 0); SKIN_PACK.legendcrate=skinPackFrom(nums); }catch(e){}
 function skinPreviewDraw(cv, pack, ang){
   if(!pack||!cv) return;
   const W=SKIN_PW, H=SKIN_PH, tris=pack.tris, d=skinIM.data, zb=skinZB, fx=pack.cx, fy=pack.cy, fz=pack.cz, sc=pack.sc;
@@ -754,26 +926,31 @@ function shopSpinStart(){
   shopPreviews(reduce?0.7:(0.7+(performance.now()-shopT0)/1000*0.85));
 }
 
-let shopView='buy', shopCrateLast='', shopCrateAnim=null;
+let shopView='buy', shopCrateLast='', shopCrateWhich='', shopCrateAnim=null;
 function shopSay(t){ const el=$('shopstat'); if(el) el.textContent=t||''; }
 function shopCrateHalt(){ if(!shopCrateAnim) return; clearTimeout(shopCrateAnim.timer); shopCrateAnim=null; }
 function shopOpen(){
   try{ if(typeof casinoClose==='function') casinoClose(); }catch(e){}
   const el=$('shop'); if(!el) return;
   shopCrateHalt();
-  el.classList.add('show'); shopView='buy'; shopCrateLast=''; shopSay(''); shopPaint();
+  el.classList.add('show'); shopView='buy'; shopCrateLast=''; shopCrateWhich=''; shopSay(''); shopPaint();
 }
-function shopClose(){ shopSpinOn=false; shopCrateLast=''; shopCrateHalt(); const el=$('shop'); if(el) el.classList.remove('show'); }
+function shopClose(){ shopSpinOn=false; shopCrateLast=''; shopCrateWhich=''; shopCrateHalt(); const el=$('shop'); if(el) el.classList.remove('show'); }
 function shopShow(view){
   shopView=view==='skins'?'skins':view==='limited'?'limited':view==='crates'?'crates':'buy';
-  if(shopView!=='crates'){ shopCrateLast=''; shopCrateHalt(); }
+  if(shopView!=='crates'){ shopCrateLast=''; shopCrateWhich=''; shopCrateHalt(); }
   shopSay(''); shopPaint();
 }
-function shopCrateLeft(){
-  const owned=skinOwnedMap(), left=[];
-  for(let i=0;i<SKIN_CRATE.length;i++){ const s=skinById(SKIN_CRATE[i]); if(s&&!owned[s.id]) left.push(s); }
-  return left;
+function skinCrateBy(which){
+  if(which==='legend') return {id:'legend', name:'LEGENDARY CRATE', cost:SKIN_LEGEND_COST, ids:SKIN_LEGEND, preview:'legendcrate'};
+  return {id:'rare', name:'RARE CRATE', cost:SKIN_CRATE_COST, ids:SKIN_CRATE, preview:'crate'};
 }
+function skinCratePool(def){
+  const pool=[];
+  for(let i=0;i<def.ids.length;i++){ const s=skinById(def.ids[i]); if(s) pool.push(s); }
+  return pool;
+}
+function skinCrateRefund(cost){ return Math.floor((cost|0)*0.95); }
 function shopCrateSeq(pool, winId){
   const ids=[];
   for(let i=0;i<pool.length;i++) if(pool[i]&&pool[i].id) ids.push(pool[i].id);
@@ -792,36 +969,44 @@ function shopCrateDelay(i, n){
   const t=n<=1?1:i/Math.max(1,n-1);
   return 45+t*t*280;
 }
+function shopCrateCard(crate){
+  return document.querySelector('#shoplist .skreel[data-crate="'+crate+'"]');
+}
 function shopCrateShow(){
   const a=shopCrateAnim; if(!a) return;
   const id=a.seq[a.i], s=skinById(id);
-  const cv=document.querySelector('#shoplist .skstage');
+  const card=shopCrateCard(a.crate);
+  if(!card) return;
+  const cv=card.querySelector('.skstage');
   if(cv){
     cv.dataset.id=id;
     const pack=SKIN_PACK[id];
     if(pack) skinPreviewDraw(cv, pack, 0.7+(performance.now()-(shopT0||0))/1000*0.85);
   }
-  const name=document.querySelector('#shoplist .skreel b');
-  const note=document.querySelector('#shoplist .skreel .skmeta span');
+  const name=card.querySelector('b');
+  const note=card.querySelector('.skmeta span');
   if(name) name.textContent=s?s.name:'';
-  skinRarityTag(document.querySelector('#shoplist .skreel .skrarity'), s);
+  skinRarityTag(card.querySelector('.skrarity'), s);
   if(note) note.textContent=a.i>=a.seq.length-1&&s?s.blurb:'Rolling...';
 }
-function shopCratePlay(seq, winId){
+function shopCratePlay(seq, winId, crate, line){
+  const say=line||skinWonLine(skinById(winId));
+  const which=crate||'rare';
   if(!seq||seq.length<2){
-    shopCrateAnim=null; shopCrateLast=winId;
-    shopSay(skinWonLine(skinById(winId)));
+    shopCrateAnim=null; shopCrateLast=winId; shopCrateWhich=which;
+    shopSay(say);
     shopPaint();
     return;
   }
   const gen={};
-  shopCrateAnim={seq:seq, i:0, win:winId, gen:gen, timer:0};
+  shopCrateAnim={seq:seq, i:0, win:winId, gen:gen, timer:0, crate:which, line:say};
   shopSay('Rolling...');
   shopPaint();
   const finish=()=>{
     if(!shopCrateAnim||shopCrateAnim.gen!==gen) return;
-    shopCrateAnim=null; shopCrateLast=winId;
-    shopSay(skinWonLine(skinById(winId)));
+    const done=shopCrateAnim.line||say;
+    shopCrateAnim=null; shopCrateLast=winId; shopCrateWhich=which;
+    shopSay(done);
     shopPaint();
   };
   const step=()=>{
@@ -843,19 +1028,34 @@ function skinCratePick(pool){
   for(let i=0;i<pool.length;i++){ x-=w[i]; if(x<0) return pool[i]; }
   return pool[pool.length-1];
 }
-function skinCrateRoll(){
+function skinCrateRoll(which){
   if(shopCrateAnim) return;
-  const left=shopCrateLeft();
-  if(!left.length){ shopSay('You already own every crate car.'); shopPaint(); return; }
-  if((SAVE.coins|0)<SKIN_CRATE_COST){ shopSay('Not enough coins.'); return; }
-  const s=skinCratePick(left);
-  if(typeof bankCoins==='function') bankCoins(-SKIN_CRATE_COST);
-  else { SAVE.coins=(SAVE.coins|0)-SKIN_CRATE_COST; try{ saveGame(); }catch(e){} }
-  const m=skinOwnedMap(); m[s.id]=1; SAVE.skins=m;
-  try{ if(typeof saveGame==='function') saveGame(); }catch(e){}
-  try{ if(typeof acctNoteSkins==='function') acctNoteSkins(); }catch(e){}
+  const def=skinCrateBy(which);
+  const pool=skinCratePool(def);
+  if(!pool.length){ shopSay('That crate is empty.'); return; }
+  const cost=def.cost|0;
+  if((SAVE.coins|0)<cost){ shopSay('Not enough coins.'); return; }
+  const s=skinCratePick(pool);
+  if(!s) return;
+  const owned=skinOwnedMap();
+  const dup=!!owned[s.id];
+  if(typeof bankCoins==='function') bankCoins(-cost);
+  else { SAVE.coins=(SAVE.coins|0)-cost; try{ saveGame(); }catch(e){} }
+  let line;
+  if(dup){
+    const back=skinCrateRefund(cost);
+    if(typeof bankCoins==='function') bankCoins(back);
+    else { SAVE.coins=(SAVE.coins|0)+back; try{ saveGame(); }catch(e){} }
+    line='Already owned. Refunded '+back+' coins.';
+  }else{
+    owned[s.id]=1; SAVE.skins=owned;
+    try{ if(typeof saveGame==='function') saveGame(); }catch(e){}
+    try{ if(typeof acctNoteSkins==='function') acctNoteSkins(); }catch(e){}
+    line=skinWonLine(s);
+  }
   shopCrateLast='';
-  shopCratePlay(shopCrateSeq(left, s.id), s.id);
+  shopCrateWhich=def.id;
+  shopCratePlay(shopCrateSeq(pool, s.id), s.id, def.id, line);
 }
 function skinBuy(id){
   const s=skinById(id);
@@ -897,26 +1097,27 @@ function shopCard(s, owned, eq){
   d.appendChild(button);
   return d;
 }
-function shopCratePanel(){
-  const left=shopCrateLeft(), rolling=!!shopCrateAnim;
-  const shown=rolling?skinById(shopCrateAnim.seq[shopCrateAnim.i]):(shopCrateLast?skinById(shopCrateLast):null);
-  const d=document.createElement('div'); d.className='skcard skreel';
+function shopCratePanel(def){
+  const rolling=!!(shopCrateAnim&&shopCrateAnim.crate===def.id);
+  const busy=!!shopCrateAnim;
+  const shown=rolling?skinById(shopCrateAnim.seq[shopCrateAnim.i]):(shopCrateWhich===def.id&&shopCrateLast?skinById(shopCrateLast):null);
+  const d=document.createElement('div'); d.className='skcard skreel'; d.dataset.crate=def.id;
   d.innerHTML='<canvas class="skprev skstage" width="120" height="80" aria-hidden="true"></canvas><span class="skmeta"><b></b><i class="skrarity"></i><span></span></span>';
   const cv=d.querySelector('canvas');
-  cv.dataset.id=shown?shown.id:'crate';
-  d.querySelector('b').textContent=shown?shown.name:'RARE CRATE';
+  cv.dataset.id=shown?shown.id:def.preview;
+  d.querySelector('b').textContent=shown?shown.name:def.name;
   skinRarityTag(d.querySelector('.skrarity'), shown);
   const note=d.querySelector('.skmeta span');
   if(rolling) note.textContent='Rolling...';
   else if(shown) note.textContent=shown.blurb;
-  else note.textContent=left.length?'250 coins. Rarer cars drop less often.':'You already own every crate car.';
+  else note.textContent=def.cost+' coins. Rarer cars drop less often. A duplicate refunds '+skinCrateRefund(def.cost)+'.';
   const button=document.createElement('button');
   button.type='button';
-  if(rolling||!left.length){
+  if(rolling||busy){
     button.className='skact off'; button.disabled=true;
-    button.textContent=rolling?'ROLLING':(shown?'WON':'NONE LEFT');
+    button.textContent=rolling?'ROLLING':'ROLL '+def.cost;
   }else{
-    button.className='skact'; button.textContent='ROLL 250'; button.dataset.act='roll';
+    button.className='skact'; button.textContent='ROLL '+def.cost; button.dataset.act='roll'; button.dataset.crate=def.id;
   }
   d.appendChild(button);
   return d;
@@ -934,7 +1135,8 @@ function shopPaint(){
   if(crateTab) crateTab.classList.toggle('on', shopView==='crates');
   list.innerHTML='';
   if(shopView==='crates'){
-    list.appendChild(shopCratePanel());
+    list.appendChild(shopCratePanel(skinCrateBy('rare')));
+    list.appendChild(shopCratePanel(skinCrateBy('legend')));
     shopSpinStart();
     return;
   }
@@ -959,7 +1161,7 @@ try{
     const b=e.target.closest('button'); if(!b||!b.dataset.act) return;
     if(b.dataset.act==='buy') skinBuy(b.dataset.id);
     else if(b.dataset.act==='equip') skinEquip(b.dataset.id);
-    else if(b.dataset.act==='roll') skinCrateRoll();
+    else if(b.dataset.act==='roll') skinCrateRoll(b.dataset.crate);
   });
   addEventListener('keydown', e=>{
     if(!$('shop').classList.contains('show')) return;
