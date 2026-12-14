@@ -39,6 +39,12 @@
           ".read": "auth != null && (auth.uid == $uid || auth.uid == 'ipOZ7bq6m0OqN3ZcToiPYQcu0lW2')",
           ".write": "auth != null && (auth.uid == $uid || auth.uid == 'ipOZ7bq6m0OqN3ZcToiPYQcu0lW2')",
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999"
+        },
+        "tracks": {
+          ".validate": "newData.isString() && newData.val().length <= 800 && (newData.val() == '' || newData.val().matches(/^([a-z]+:[0-2])(,[a-z]+:[0-2])*$/))"
+        },
+        "unlock": {
+          ".validate": "newData.isBoolean()"
         }
       }
     },

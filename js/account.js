@@ -132,7 +132,7 @@ function acctPersist(){
     if(acct.user&&acct.user.refreshToken) localStorage.setItem('hv-acct',JSON.stringify(acct.user));
   }catch(e){}
 }
-let acctSaveReady=false, acctHavePending=false, acctPendingServer=null, acctCoinTimer=0, acctSkinWait=false, acctSkinPending=null;
+let acctSaveReady=false, acctHavePending=false, acctPendingServer=null, acctCoinTimer=0, acctSkinWait=false, acctSkinPending=null, acctTrackWait=false, acctTrackPending=null;
 function acctShowCoins(){
   acctPaint();
   try{ if(typeof refreshMenu==='function'&&document.body.className==='menu') refreshMenu(); }catch(e){}
@@ -178,6 +178,63 @@ function acctNoteSkins(){
     method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({skin:skin, skins:skins})
   })).catch(()=>{});
 }
+function acctTrackKnown(id){
+  return (typeof LEVEL_ORDER!=='undefined'&&LEVEL_ORDER.indexOf(id)>=0)||(typeof SPECIAL_ORDER!=='undefined'&&SPECIAL_ORDER.indexOf(id)>=0);
+}
+function acctTracksPack(){
+  const parts=[], b=SAVE&&SAVE.beaten||{}, ids=Object.keys(b).filter(acctTrackKnown).sort();
+  for(let i=0;i<ids.length;i++){
+    if(b[ids[i]]===undefined||b[ids[i]]===null) continue;
+    const n=b[ids[i]]|0;
+    if(n<0||n>2) continue;
+    parts.push(ids[i]+':'+n);
+  }
+  return {tracks:parts.join(','), unlock:!!(SAVE&&SAVE.unlockAll)};
+}
+function acctRefreshTracks(){
+  try{ if(typeof refreshIntro==='function') refreshIntro(); }catch(e){}
+  try{ if(typeof buildSettings==='function') buildSettings(); }catch(e){}
+  try{ if(typeof race!=='undefined'&&race.state==='menu'&&typeof refreshMenu==='function') refreshMenu(); }catch(e){}
+}
+function acctInstallTracks(tracks, unlock){
+  const beaten={};
+  String(tracks||'').split(',').forEach(part=>{
+    const m=/^([a-z]+):([0-2])$/.exec(part);
+    if(!m||!acctTrackKnown(m[1])) return;
+    beaten[m[1]]=+m[2];
+  });
+  SAVE.beaten=beaten;
+  SAVE.unlockAll=!!unlock;
+  try{ if(typeof saveGame==='function') saveGame(); }catch(e){}
+  acctRefreshTracks();
+}
+function acctStashTracks(){
+  if(!acct.user||acct.user.guestTracks!=null) return;
+  const p=acctTracksPack();
+  acct.user.guestTracks=p.tracks;
+  acct.user.guestUnlock=p.unlock;
+}
+function acctApplyTracks(data){
+  if(!acct.user) return;
+  if(!acctSaveReady){ acctTrackWait=true; acctTrackPending=data; return; }
+  acctTrackWait=false;
+  acctStashTracks();
+  if(data&&typeof data.tracks==='string'){
+    acctInstallTracks(data.tracks, data.unlock);
+    const p=acctTracksPack();
+    acct.user.tracks=p.tracks; acct.user.unlock=p.unlock; acctPersist();
+  } else acctNoteTracks();
+}
+function acctNoteTracks(){
+  if(!acct.user||!acct.user.uid) return;
+  const p=acctTracksPack();
+  if(acct.user.tracks===p.tracks&&!!acct.user.unlock===p.unlock) return;
+  acct.user.tracks=p.tracks; acct.user.unlock=p.unlock; acctPersist();
+  const uid=acct.user.uid, body=JSON.stringify({tracks:p.tracks, unlock:p.unlock});
+  acctToken().then(token=>fetch(MP_FB_URL+'/players/'+encodeURIComponent(uid)+'.json?auth='+encodeURIComponent(token),{
+    method:'PATCH', headers:{'Content-Type':'application/json'}, body:body
+  })).catch(()=>{});
+}
 // The account total replaces the on-screen total while signed in. Guest coins on this device come back at sign-out.
 // A new account with no saved total takes the coins already on this device.
 function acctTakeCoins(serverCoins){
@@ -196,8 +253,9 @@ function acctForget(){
   acctPresenceStop();
   const guest=acct.user?acct.user.guestCoins:null;
   const gSkin=acct.user&&acct.user.guestSkins!=null?{skin:acct.user.guestSkin,skins:acct.user.guestSkins}:null;
+  const gTracks=acct.user&&acct.user.guestTracks!=null?{tracks:acct.user.guestTracks, unlock:!!acct.user.guestUnlock}:null;
   clearTimeout(acctCoinTimer);
-  acct.user=null; acct.busy=false; acctHavePending=false; acctSkinWait=false;
+  acct.user=null; acct.busy=false; acctHavePending=false; acctSkinWait=false; acctTrackWait=false;
   try{ localStorage.removeItem('hv-acct'); }catch(e){}
   if(guest!=null){
     if(acctSaveReady){ SAVE.coins=guest|0; try{ if(typeof saveGame==='function') saveGame(); }catch(e){} acctShowCoins(); }
@@ -206,6 +264,10 @@ function acctForget(){
   if(gSkin&&typeof skinInstall==='function'){
     if(acctSaveReady) skinInstall(gSkin.skin, gSkin.skins);
     else acct.holdSkins=gSkin;
+  }
+  if(gTracks){
+    if(acctSaveReady) acctInstallTracks(gTracks.tracks, gTracks.unlock);
+    else acct.holdTracks=gTracks;
   }
   acctPaint();
 }
@@ -325,7 +387,7 @@ async function acctCreate(){
     acct.user=Object.assign({name:name},tok);
     try{ await acctClaim(tok.uid,lower,name); }
     catch(e){ await acctDeleteAuth(); acctForget(); acctSay('acctcreatestat','Could not save that username. Try again.'); return; }
-    acctTakeCoins(null); acctApplySkins(null); acctPresenceStart(); acctClose(); acctShow('home');
+    acctTakeCoins(null); acctApplySkins(null); acctApplyTracks(null); acctPresenceStart(); acctClose(); acctShow('home');
   }catch(e){ acctSay('acctcreatestat',acctMapErr(e&&e.message)); }
   finally{ acctHold(false); }
 }
@@ -344,7 +406,7 @@ async function acctSignIn(){
     try{ data=await acctProfile(tok.uid); }catch(e){ data=undefined; }
     if(data&&data.name) acct.user.name=data.name;
     else if(data!==undefined){ try{ await acctClaim(tok.uid,lower,name); }catch(e){} }
-    if(data!==undefined){ acctTakeCoins(data&&typeof data.coins==='number'?data.coins:null); acctApplySkins(data); }
+    if(data!==undefined){ acctTakeCoins(data&&typeof data.coins==='number'?data.coins:null); acctApplySkins(data); acctApplyTracks(data); }
     else { acctPersist(); acctPaint(); }
     acctPresenceStart(); acctClose(); acctShow('home');
   }catch(e){ acctSay('acctsignstat',acctMapErr(e&&e.message)); }
@@ -365,12 +427,14 @@ async function acctRestore(){
     if(data&&data.name) acct.user.name=data.name;
     acctTakeCoins(data&&typeof data.coins==='number'?data.coins:null);
     acctApplySkins(data);
+    acctApplyTracks(data);
   }catch(e){
     const msg=String(e&&e.message||'');
     if(/INVALID_REFRESH_TOKEN|TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_GRANT/.test(msg)) acctForget();
     else {
       if(acct.user&&acct.user.coins!=null) acctTakeCoins(acct.user.coins);
       if(acct.user&&typeof acct.user.skins==='string'&&typeof skinInstall==='function') skinInstall(acct.user.skin, acct.user.skins);
+      if(acct.user&&typeof acct.user.tracks==='string') acctInstallTracks(acct.user.tracks, acct.user.unlock);
     }
   }
   acctPaint();
@@ -408,6 +472,9 @@ try{
       if(acct.holdSkins&&typeof skinInstall==='function'){
         const h=acct.holdSkins; acct.holdSkins=null; skinInstall(h.skin, h.skins);
       } else if(acctSkinWait){ acctSkinWait=false; acctApplySkins(acctSkinPending); }
+      if(acct.holdTracks){
+        const h=acct.holdTracks; acct.holdTracks=null; acctInstallTracks(h.tracks, h.unlock);
+      } else if(acctTrackWait){ acctTrackWait=false; acctApplyTracks(acctTrackPending); }
       acctRestore();
       return v;
     }); };
@@ -415,6 +482,24 @@ try{
   if(typeof acceptSaving==='function'){
     const prevOk=acceptSaving;
     acceptSaving=function(){ return prevOk.apply(this,arguments).then(v=>{ acctPersist(); return v; }); };
+  }
+  if(typeof recordFinish==='function'){
+    const prevFin=recordFinish;
+    recordFinish=function(){
+      const before=acctTracksPack();
+      const res=prevFin.apply(this,arguments);
+      const after=acctTracksPack();
+      if(before.tracks!==after.tracks||before.unlock!==after.unlock) acctNoteTracks();
+      return res;
+    };
+  }
+  if(typeof progressChanged==='function'){
+    const prevProg=progressChanged;
+    progressChanged=function(){
+      const res=prevProg.apply(this,arguments);
+      acctNoteTracks();
+      return res;
+    };
   }
   acctPaint();
   acctRestore();
