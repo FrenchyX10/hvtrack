@@ -4,7 +4,7 @@ const DEBUG_MOBILE_CONTROLS = false;        // simulate mobile controls
 const SHOW_COLLIDERS_IN_GAME = false;       // (only with DEBUG_MODE) draw every collision shape as a see-through solid, as tall as it collides, color depends on collider type
 
 // game version
-const GAME_VERSION = '1.0';                 // game version shown at the bottom of the intro screen
+const GAME_VERSION = '1.1';                 // game version shown at the bottom of the intro screen
 const VERSION_ON_TRACK_SELECT = true;       // also show the version in the lower right corner of the track select screen
 
 // gameplay settings
