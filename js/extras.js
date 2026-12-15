@@ -93,8 +93,8 @@ function extrasFinish(){
     } else lines.push('BEST '+(typeof fmt==='function'?fmt(prev):(+prev).toFixed(1)));
   }
   let bonus=0;
-  if(xpayOk()&&typeof car!=='undefined'&&car&&car.damage<0.08&&race.place>=1&&race.place<=5){ bonus+=5; lines.push('CLEAN +5'); add('clean'); }
-  if(xpayOk()&&race.place===1&&s.worst>=4){ bonus+=5; lines.push('COMEBACK +5'); add('comeback'); }
+  if(xpayOk()&&typeof car!=='undefined'&&car&&car.damage<0.08&&race.place>=1&&race.place<=5){ bonus+=10; lines.push('CLEAN +10'); add('clean'); }
+  if(xpayOk()&&race.place===1&&s.worst>=4){ bonus+=10; lines.push('COMEBACK +10'); add('comeback'); }
   if(bonus&&typeof bankCoins==='function') bankCoins(bonus);
   if(badges.length) lines.push('BADGE '+badges.slice(0,3).join(', '));
   s.lines=lines;
@@ -109,8 +109,8 @@ function extrasStreak(){
   s.coinAt=now;
   if(x.pickups>=10){ const b=xunlock('collector'); if(b) xtoast('BADGE '+b); }
   if(!xpayOk()){ try{ if(typeof saveGame==='function') saveGame(); }catch(e){} return; }
-  if(s.streak===2){ if(typeof bankCoins==='function') bankCoins(1); xtoast('STREAK +1'); }
-  if(s.streak>=3&&!s.streakPaid){ s.streakPaid=true; if(typeof bankCoins==='function') bankCoins(2); const b=xunlock('streak'); xtoast(b?'BADGE '+b:'STREAK +2'); }
+  if(s.streak===2){ if(typeof bankCoins==='function') bankCoins(2); xtoast('STREAK +2'); }
+  if(s.streak>=3&&!s.streakPaid){ s.streakPaid=true; if(typeof bankCoins==='function') bankCoins(4); const b=xunlock('streak'); xtoast(b?'BADGE '+b:'STREAK +4'); }
   try{ if(typeof saveGame==='function') saveGame(); }catch(e){}
 }
 function extrasDaily(){

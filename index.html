@@ -1490,14 +1490,14 @@ function payRaceCoins(){
   if(race.coinsPaid) return race.placeCoins|0;
   race.coinsPaid=true; race.placeCoins=0;
   if(difficulty==='easy'||DIFF.explore) return 0;
-  const n=race.place===1?50:race.place===2?30:race.place===3?20:race.place===4?10:race.place===5?5:0;
+  const n=race.place===1?100:race.place===2?60:race.place===3?40:race.place===4?20:race.place===5?10:0;
   if(!n) return 0;
   race.placeCoins=n; bankCoins(n);
   return n;
 }
 function takeCoin(){
   coin=null; coinWait=4+Math.random()*3;
-  const menu=difficulty==='easy'?0:2;
+  const menu=difficulty==='easy'?0:4;
   bankCoins(menu);
   const endless=INFINITE_NITRO||DIFF.explore||(typeof mpInfiniteNitro==='function'&&mpInfiniteNitro());
   if(!endless){
