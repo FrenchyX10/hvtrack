@@ -1,8 +1,9 @@
 'use strict';
 // Car shop. Each skin is its own shape. The driving does not change. Classic stays the red buggy.
 // A signed-in player's owned cars and the equipped one are stored on the account. Guest cars stay on this device.
-// Limited cars can be bought through December 20, 2026. After that they stay owned, but the shop will not sell them.
-const SKIN_END=new Date(2026,11,21).getTime();
+// Limited cars can be bought through Friday, December 18, 2026. After local midnight starting December 19 they stay owned, but the shop will not sell them.
+// Christmas cars stay in the list so an owned one can still be equipped. past:1 keeps them out of the limited shop.
+const SKIN_END=new Date(2026,11,19).getTime();
 const SKIN_RARITY={common:{name:'COMMON',w:46},uncommon:{name:'UNCOMMON',w:32},rare:{name:'RARE',w:24},epic:{name:'EPIC',w:12},legendary:{name:'LEGENDARY',w:5},mythic:{name:'MYTHIC',w:2}};
 const SKIN_LIST=[
   {id:'stock',name:'CLASSIC',price:0,rarity:'common',blurb:'The red buggy.',hex:'#d11714',stripe:'#1c1c20',body:[.82,.09,.08],trim:[.90,.16,.12],dark:[.14,.14,.16],wing:[.95,.95,.95],light:[1,.95,.7],tail:[1,.12,.1]},
@@ -13,12 +14,15 @@ const SKIN_LIST=[
   {id:'royal',name:'ROYAL',price:300,rarity:'epic',blurb:'A purple limo with a gold crown.',hex:'#6a28b8',stripe:'#ffd056',body:[.4,.12,.7],trim:[.95,.78,.28],dark:[.1,.08,.14],wing:[.95,.8,.3],light:[1,.9,.55],tail:[.7,.3,1],glow:[1,.82,.35]},
   {id:'phantom',name:'PHANTOM',price:380,rarity:'epic',blurb:'A low ghost with a pale shroud.',hex:'#2a3140',stripe:'#3ec0ff',body:[.16,.18,.24],trim:[.22,.55,.85],dark:[.08,.09,.11],wing:[.7,.78,.88],light:[.45,.8,1],tail:[.2,.45,.8],glow:[.35,.7,1]},
   {id:'solar',name:'SOLAR',price:480,rarity:'legendary',blurb:'A gold sun riding on a sled.',hex:'#e6b21a',stripe:'#fff4c4',body:[.9,.7,.12],trim:[1,.9,.55],dark:[.2,.14,.05],wing:[.98,.96,.9],light:[1,.9,.5],tail:[1,.55,.1],glow:[1,.8,.3],helm:[.35,.22,.08]},
-  {id:'santa',name:'SANTA',price:600,limited:1,rarity:'rare',blurb:'A red car with a Santa hat.',hex:'#c41212',stripe:'#f7f7f7',body:[.78,.06,.06],trim:[.95,.95,.95],dark:[.2,.08,.08],wing:[.96,.96,.96],light:[1,.92,.8],tail:[1,.12,.1],helm:[.75,.08,.08]},
-  {id:'rudolph',name:'RUDOLPH',price:750,limited:1,rarity:'rare',blurb:'A brown car with antlers and a red nose.',hex:'#8a5a32',stripe:'#e8d2b0',body:[.48,.28,.14],trim:[.62,.4,.22],dark:[.16,.1,.06],wing:[.55,.36,.2],light:[1,.85,.6],tail:[1,.15,.08],helm:[.4,.24,.12]},
-  {id:'frost',name:'FROST',price:900,limited:1,rarity:'epic',blurb:'An ice car covered in spikes.',hex:'#f4f7fb',stripe:'#8fd4ff',body:[.92,.95,.98],trim:[.75,.9,1],dark:[.55,.7,.82],wing:[.8,.92,1],light:[.7,.95,1],tail:[.45,.75,1],glow:[.65,.9,1],helm:[.85,.94,1]},
-  {id:'pine',name:'PINE',price:1100,limited:1,rarity:'legendary',blurb:'A car carrying a Christmas tree.',hex:'#1e8a3a',stripe:'#ffd24a',body:[.08,.42,.16],trim:[.12,.55,.22],dark:[.05,.14,.08],wing:[.1,.28,.12],light:[1,.86,.3],tail:[.9,.15,.18],glow:[1,.8,.2]},
-  {id:'cocoa',name:'COCOA',price:1000,limited:1,rarity:'epic',blurb:'A brown car with a mug on the roof.',hex:'#a56a3a',stripe:'#fff8ee',body:[.55,.32,.16],trim:[.96,.94,.9],dark:[.28,.14,.08],wing:[.95,.93,.88],light:[1,.7,.55],tail:[.85,.3,.2],helm:[.45,.26,.14]},
-  {id:'noel',name:'NOEL',price:1400,limited:1,rarity:'legendary',blurb:'A red car piled with presents.',hex:'#14224a',stripe:'#ffd056',body:[.08,.12,.28],trim:[.95,.78,.28],dark:[.04,.06,.12],wing:[.12,.28,.16],light:[1,.25,.28],tail:[.25,.75,.32],glow:[1,.82,.3]},
+  {id:'santa',name:'SANTA',price:600,limited:1,past:1,rarity:'rare',blurb:'A red car with a Santa hat.',hex:'#c41212',stripe:'#f7f7f7',body:[.78,.06,.06],trim:[.95,.95,.95],dark:[.2,.08,.08],wing:[.96,.96,.96],light:[1,.92,.8],tail:[1,.12,.1],helm:[.75,.08,.08]},
+  {id:'rudolph',name:'RUDOLPH',price:750,limited:1,past:1,rarity:'rare',blurb:'A brown car with antlers and a red nose.',hex:'#8a5a32',stripe:'#e8d2b0',body:[.48,.28,.14],trim:[.62,.4,.22],dark:[.16,.1,.06],wing:[.55,.36,.2],light:[1,.85,.6],tail:[1,.15,.08],helm:[.4,.24,.12]},
+  {id:'frost',name:'FROST',price:900,limited:1,past:1,rarity:'epic',blurb:'An ice car covered in spikes.',hex:'#f4f7fb',stripe:'#8fd4ff',body:[.92,.95,.98],trim:[.75,.9,1],dark:[.55,.7,.82],wing:[.8,.92,1],light:[.7,.95,1],tail:[.45,.75,1],glow:[.65,.9,1],helm:[.85,.94,1]},
+  {id:'pine',name:'PINE',price:1100,limited:1,past:1,rarity:'legendary',blurb:'A car carrying a Christmas tree.',hex:'#1e8a3a',stripe:'#ffd24a',body:[.08,.42,.16],trim:[.12,.55,.22],dark:[.05,.14,.08],wing:[.1,.28,.12],light:[1,.86,.3],tail:[.9,.15,.18],glow:[1,.8,.2]},
+  {id:'cocoa',name:'COCOA',price:1000,limited:1,past:1,rarity:'epic',blurb:'A brown car with a mug on the roof.',hex:'#a56a3a',stripe:'#fff8ee',body:[.55,.32,.16],trim:[.96,.94,.9],dark:[.28,.14,.08],wing:[.95,.93,.88],light:[1,.7,.55],tail:[.85,.3,.2],helm:[.45,.26,.14]},
+  {id:'noel',name:'NOEL',price:1400,limited:1,past:1,rarity:'legendary',blurb:'A red car piled with presents.',hex:'#14224a',stripe:'#ffd056',body:[.08,.12,.28],trim:[.95,.78,.28],dark:[.04,.06,.12],wing:[.12,.28,.16],light:[1,.25,.28],tail:[.25,.75,.32],glow:[1,.82,.3]},
+  {id:'goodbye',name:'GOODBYE',price:900,limited:1,rarity:'legendary',blurb:'A firework finale for 2026.',hex:'#14082a',stripe:'#ffd056',body:[.08,.05,.16],trim:[1,.78,.28],dark:[.03,.02,.06],wing:[1,.35,.62],light:[1,.95,.7],tail:[1,.28,.62],glow:[1,.78,.3]},
+  {id:'hello',name:'HELLO',price:1200,limited:1,rarity:'legendary',blurb:'A sunrise welcoming 2027.',hex:'#f4fbff',stripe:'#ff7a3c',body:[.72,.88,1],trim:[1,.93,.82],dark:[.08,.18,.36],wing:[1,.55,.28],light:[1,.85,.45],tail:[1,.45,.3],glow:[1,.7,.35]},
+  {id:'toast',name:'TOAST',price:1400,limited:1,rarity:'legendary',blurb:'A black-tie car raising a glass.',hex:'#0c0c10',stripe:'#ffd056',body:[.06,.06,.08],trim:[.96,.96,.98],dark:[.02,.02,.03],wing:[1,.78,.22],light:[1,.9,.45],tail:[.72,.08,.16],glow:[1,.82,.35]},
   {id:'comet',name:'COMET',price:0,crate:1,rarity:'rare',blurb:'A silver rocket with a blue trail.',hex:'#d5dbe6',stripe:'#3ecbff',body:[.78,.82,.88],trim:[.2,.75,1],dark:[.12,.14,.18],wing:[.45,.9,1],light:[.7,.95,1],tail:[.2,.7,1]},
   {id:'viper',name:'VIPER',price:0,crate:1,rarity:'rare',blurb:'A low green car with a snake head.',hex:'#1f8a3a',stripe:'#d6e25a',body:[.12,.5,.2],trim:[.85,.9,.25],dark:[.04,.14,.06],wing:[.2,.6,.25],light:[1,.9,.3],tail:[.8,.15,.12]},
   {id:'shark',name:'SHARK',price:0,crate:1,rarity:'common',blurb:'A grey car with a fin and teeth.',hex:'#7d8b96',stripe:'#f4f7f8',body:[.42,.5,.56],trim:[.95,.95,.95],dark:[.14,.16,.2],wing:[.5,.58,.64],light:[.35,.85,1],tail:[.75,.15,.15]},
@@ -56,7 +60,11 @@ function skinRarityTag(el, s){
 }
 function skinWonLine(s){ return (s?(s.limited?'LIMITED':skinRarityName(s))+' '+s.name:'That car')+' is yours.'; }
 function skinKnown(id){ return !!skinById(String(id||'')); }
-function skinSaleOpen(s, now){ if(!s||!s.limited) return true; return (now==null?Date.now():now)<SKIN_END; }
+function skinSaleOpen(s, now){
+  if(!s||!s.limited) return true;
+  if(s.past) return false;
+  return (now==null?Date.now():now)<SKIN_END;
+}
 function skinOwnedMap(){
   const m={stock:1};
   const src=SAVE&&SAVE.skins;
@@ -907,7 +915,121 @@ function skinNova(m){
   m.box(0,.5,-.98,.46,.03,.03,red);
   m.em=false;
 }
-const SKIN_SHAPE={midnight:skinMidnight,volt:skinVolt,tidal:skinTidal,ember:skinEmber,royal:skinRoyal,phantom:skinPhantom,solar:skinSolar,santa:skinSanta,rudolph:skinRudolph,frost:skinFrost,pine:skinPine,cocoa:skinCocoa,noel:skinNoel,comet:skinComet,viper:skinViper,shark:skinShark,hornet:skinHornet,pixel:skinPixel,drift:skinDrift,meteor:skinMeteor,owl:skinOwl,baron:skinBaron,bubble:skinBubble,pebble:skinPebble,ferry:skinFerry,lantern:skinLantern,orchid:skinOrchid,glacier:skinGlacier,relay:skinRelay,eclipse:skinEclipse,phoenix:skinPhoenix,nebula:skinNebula,nova:skinNova};
+// Seven-segment plaque in the side plane. Bits are top, upper +z, lower +z, bottom, lower -z, upper -z, middle.
+function skinDigit(m, cx, cy, cz, mask, col, sc){
+  const s=sc||1, t=.09*s, hw=.16*s, hh=.2*s;
+  const parts=[
+    [0, hh, 0, t, t, hw*2],
+    [0, hh*.5, hw, t, hh, t],
+    [0, -hh*.5, hw, t, hh, t],
+    [0, -hh, 0, t, t, hw*2],
+    [0, -hh*.5, -hw, t, hh, t],
+    [0, hh*.5, -hw, t, hh, t],
+    [0, 0, 0, t, t, hw*2]
+  ];
+  for(let i=0;i<7;i++) if(mask&(1<<i)){
+    const p=parts[i];
+    m.box(cx+p[0], cy+p[1], cz+p[2], p[3], p[4], p[5], col);
+  }
+}
+function skinGoodbye(m){
+  skinAxles(m);
+  const night=[.07,.04,.16], ink=[.03,.02,.06], gold=[1,.8,.28], hot=[1,.42,.08], rose=[1,.28,.58], cyan=[.4,.92,1], white=[1,.98,.94];
+  m.box(0,.5,.02,1.28,.16,3.15,ink);
+  m.box(0,.74,-.15,1.18,.36,2.05,night);
+  m.box(0,.66,1.28,1.0,.22,.7,night);
+  m.box(0,.58,1.78,1.02,.12,.24,ink);
+  m.box(0,1.02,-.55,.78,.26,.7,[.16,.1,.3]);
+  m.box(0,.9,-.1,1.2,.05,2.2,gold);
+  m.em=true;
+  const two=(1<<0)|(1<<1)|(1<<6)|(1<<4)|(1<<3);
+  const six=(1<<0)|(1<<5)|(1<<6)|(1<<4)|(1<<2)|(1<<3);
+  skinDigit(m,.62,1.18,.62,two,gold,2.15);
+  skinDigit(m,.62,1.18,-.22,six,gold,2.15);
+  skinDigit(m,-.62,1.18,.62,two,gold,2.15);
+  skinDigit(m,-.62,1.18,-.22,six,gold,2.15);
+  const bursts=[[-.22,1.82,-.95,.26,rose],[.18,2.02,-.7,.22,gold],[0,1.7,-1.2,.2,cyan],[-.08,2.15,-1.05,.14,white]];
+  for(let i=0;i<bursts.length;i++){
+    const b=bursts[i];
+    skinCylY(m,b[0],b[1],b[2],b[3],b[3]*1.05,8,b[4]);
+    skinCylY(m,b[0],b[1],b[2],b[3]*.4,b[3]*.45,6,white);
+    m.cone(b[0],b[1]-b[3]-.35,b[2],.05,b[3]+.3,5,b[4]);
+    m.box(b[0]+b[3]+.06,b[1],b[2],.1,.1,.1,white);
+    m.box(b[0]-b[3]-.06,b[1],b[2],.1,.1,.1,hot);
+    m.box(b[0],b[1]+b[3]+.04,b[2],.1,.1,.1,gold);
+  }
+  m.box(-.28,.62,1.9,.24,.1,.05,white);
+  m.box(.28,.62,1.9,.24,.1,.05,gold);
+  m.box(-.24,.56,-1.55,.2,.08,.05,rose);
+  m.box(.24,.56,-1.55,.2,.08,.05,gold);
+  m.em=false;
+}
+function skinHello(m){
+  skinAxles(m);
+  const sky=[.42,.7,1], white=[.98,.99,1], cream=[1,.94,.86], ink=[.05,.12,.28], coral=[1,.4,.18], gold=[1,.84,.32], hot=[1,.96,.78];
+  m.box(0,.5,.02,1.3,.16,3.15,ink);
+  m.box(0,.74,-.2,1.2,.36,1.9,sky);
+  m.box(0,.68,1.15,.98,.24,.85,cream);
+  m.box(0,1.02,-.55,.8,.28,.75,white);
+  m.box(0,.92,-.15,1.22,.055,2.15,gold);
+  m.box(0,1.16,-1.35,.9,.07,.4,cream);
+  m.em=true;
+  const two=(1<<0)|(1<<1)|(1<<6)|(1<<4)|(1<<3);
+  const seven=(1<<0)|(1<<1)|(1<<2);
+  skinDigit(m,.62,1.12,-.15,two,coral,2);
+  skinDigit(m,.62,1.12,-.85,seven,gold,2);
+  skinDigit(m,-.62,1.12,-.15,two,coral,2);
+  skinDigit(m,-.62,1.12,-.85,seven,gold,2);
+  skinCylY(m,0,1.55,.95,.58,.72,14,coral);
+  skinCylY(m,0,1.58,.95,.34,.42,10,gold);
+  skinCylY(m,0,1.6,.95,.14,.2,8,hot);
+  for(let i=0;i<8;i++){
+    const a=i/8*Math.PI*2+0.2;
+    const c=i%2?gold:coral;
+    m.prism(Math.cos(a)*.28,.95+Math.sin(a)*.28,Math.cos(a)*1.05,.95+Math.sin(a)*1.05,.055,1.42,1.72,c);
+  }
+  m.box(-.16,.64,1.88,.22,.1,.05,hot);
+  m.box(.16,.64,1.88,.22,.1,.05,white);
+  m.box(0,.56,-1.55,.55,.08,.05,coral);
+  m.em=false;
+}
+function skinToast(m){
+  skinAxles(m);
+  const black=[.06,.06,.08], ink=[.02,.02,.03], shirt=[.98,.98,1], gold=[1,.82,.28], wine=[.7,.05,.1], glass=[.62,.9,1], foam=[1,.98,.95], white=[1,.99,.97];
+  m.box(0,.5,0,1.28,.16,3.25,ink);
+  m.box(0,.76,-.08,1.18,.4,2.25,black);
+  m.box(0,.66,1.32,.96,.22,.75,black);
+  m.box(0,.58,1.8,1.02,.12,.22,ink);
+  m.box(0,.98,.35,.3,.5,1.15,shirt);
+  m.box(-.24,1.02,.4,.1,.55,1.0,gold);
+  m.box(.24,1.02,.4,.1,.55,1.0,gold);
+  m.box(-.22,.78,1.48,.3,.16,.12,black);
+  m.box(.22,.78,1.48,.3,.16,.12,black);
+  m.box(0,1.14,-1.25,1.05,.08,.48,black);
+  m.em=true;
+  m.box(0,.78,1.5,.12,.14,.12,gold);
+  m.box(0,1.05,.7,.09,.09,.09,gold);
+  m.box(0,1.05,.38,.09,.09,.09,gold);
+  m.box(0,1.05,.06,.09,.09,.09,gold);
+  skinCylY(m,0,1.48,-.2,.055,.55,6,glass);
+  skinCylY(m,0,1.9,-.2,.58,.28,14,glass);
+  skinCylY(m,0,1.86,-.2,.62,.06,14,white);
+  skinCylY(m,0,1.84,-.2,.4,.14,10,gold);
+  skinCylY(m,0,1.96,-.2,.42,.07,10,foam);
+  const bubbles=[[0,2.16,-.2,white],[.14,2.28,-.08,gold],[-.12,2.24,-.32,foam],[.05,2.4,-.18,white],[-.16,2.34,.02,gold],[.18,2.2,-.36,white],[0,2.5,-.14,gold]];
+  for(let i=0;i<bubbles.length;i++){
+    const b=bubbles[i];
+    skinCylY(m,b[0],b[1],b[2],.055,.06,5,b[3]);
+  }
+  m.box(.46,2.18,.02,.16,.26,.16,gold);
+  m.box(.62,2.34,.14,.09,.09,.09,foam);
+  m.box(.34,2.05,-.08,.08,.08,.08,white);
+  m.box(-.26,.62,1.9,.22,.1,.05,gold);
+  m.box(.26,.62,1.9,.22,.1,.05,white);
+  m.box(0,.54,-1.55,.58,.08,.05,wine);
+  m.em=false;
+}
+const SKIN_SHAPE={midnight:skinMidnight,volt:skinVolt,tidal:skinTidal,ember:skinEmber,royal:skinRoyal,phantom:skinPhantom,solar:skinSolar,santa:skinSanta,rudolph:skinRudolph,frost:skinFrost,pine:skinPine,cocoa:skinCocoa,noel:skinNoel,goodbye:skinGoodbye,hello:skinHello,toast:skinToast,comet:skinComet,viper:skinViper,shark:skinShark,hornet:skinHornet,pixel:skinPixel,drift:skinDrift,meteor:skinMeteor,owl:skinOwl,baron:skinBaron,bubble:skinBubble,pebble:skinPebble,ferry:skinFerry,lantern:skinLantern,orchid:skinOrchid,glacier:skinGlacier,relay:skinRelay,eclipse:skinEclipse,phoenix:skinPhoenix,nebula:skinNebula,nova:skinNova};
 function skinBuggy(o){
   const m=new Mesh();
   const fn=SKIN_SHAPE[o.id];
@@ -1325,7 +1447,7 @@ function shopCratePanel(def){
 }
 function skinIndexWhere(s){
   if(!s) return '';
-  if(s.limited) return 'Limited · '+s.price+' coins';
+  if(s.limited) return s.past?'Limited · ended':'Limited · '+s.price+' coins';
   if(s.crate) return (SKIN_LEGEND.indexOf(s.id)>=0?'Legendary crate':'Rare crate');
   if(!(s.price>0)) return 'Starter';
   return 'Shop · '+s.price+' coins';
@@ -1386,9 +1508,9 @@ function shopPaint(){
     shopSpinStart();
     return;
   }
-  const show=shopView==='skins'?SKIN_LIST.filter(s=>owned[s.id]):shopView==='limited'?SKIN_LIST.filter(s=>s.limited):SKIN_LIST.filter(s=>!s.limited&&!s.crate);
+  const show=shopView==='skins'?SKIN_LIST.filter(s=>owned[s.id]):shopView==='limited'?SKIN_LIST.filter(s=>s.limited&&!s.past):SKIN_LIST.filter(s=>!s.limited&&!s.crate);
   if(shopView==='limited'){
-    const g=document.createElement('p'); g.className='skgone'; g.textContent='GONE DECEMBER 20TH';
+    const g=document.createElement('p'); g.className='skgone'; g.textContent='GONE ON FRIDAY';
     list.appendChild(g);
   }
   for(const s of show) list.appendChild(shopCard(s, !!owned[s.id], s.id===eq));
